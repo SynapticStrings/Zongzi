@@ -5,9 +5,8 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
   ## 规则
 
   1. 按 Timeline **active 序**取 note cores。
-  2. Intervention：对 `channel` pattern match；当前实现凡有合法 scope 的
-     均并入 content（`:pitch` / `:phoneme_timing` / 其它带 scope 的）。
-     scope 由 `Declaration.scope/2` 现场计算（不缓存于 struct 字段）。
+  2. Intervention 不区分 `channel`；凡 `declaration.scope/2` 返回合法 scope 的
+     均并入 content。scope 由 `Declaration.scope/2` 现场计算（不缓存于 struct 字段）。
   3. 相邻 content 空档 `gap`：
      - `gap < 3 * beat_ticks` → 粘连
      - `gap >= 3 * beat_ticks` → 切开；**前 1 拍归前片，后 2 拍归后片**；
@@ -17,7 +16,7 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
 
   `opts.beat_ticks` 优先；否则 `opts.tpqn`（默认 480）当作一拍
   （无 TimeSig 时的显式假定：四分音符 = 一拍）。
-  `time_sig_map` 接入推后——有拍号表时再换成「切点前块端」推导。
+  `time_sig_map` 目前未被读取，后续再替换为基于拍号的推导。
 
   ## Caveats
 

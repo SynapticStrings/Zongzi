@@ -7,7 +7,7 @@ defmodule Zongzi.Anchor.Strategy do
   - Strategy.rebase — 锚还指得准吗？（结构存活，编辑时）
   - Declaration.resolve — base 还对得上 snapshot 吗？（语义有效，渲染/check 时）
 
-  自定义结构策略禁止在 rebase 里做：比 pitch 曲线 snapshot、调引擎、应用 delta。
+  自定义结构策略禁止在 rebase 里做：pitch 曲线 snapshot 对比、调引擎、应用 delta。
   最多读 Context 里的 Note 静态字段（key/lyric/tick）来选宿主。
 
   ## anchor 形状
@@ -24,8 +24,10 @@ defmodule Zongzi.Anchor.Strategy do
   @type reason ::
           :adjacency_lost
           | :merged_away
+          | :relocate_forbidden
           | :no_host
           | :ambiguous_host
+          | {:on_rebase_conflict, term()}
           | {:custom, term()}
 
   @type decision ::
@@ -58,7 +60,7 @@ defmodule Zongzi.Anchor.Strategy do
               focus :: SeqID.t() | nil,
               Timeline.t(),
               Context.t(),
-              keyword()
+              opts :: term()
             ) :: {:ok, SeqID.t(), map()} | {:conflict, reason()}
 
   @optional_callbacks [choose_host: 4]

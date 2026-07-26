@@ -7,7 +7,7 @@ defmodule Zongzi.Windowing.Strategy do
   - 只读 `Context`；不得改 Timeline
   - 不得做 `Declaration.resolve`（语义层）
   - 不得分配持久 window/slice id
-  - intervention 按 `channel` pattern match 决定是否撑窗（见各实现 moduledoc）
+  - intervention 是否撑窗由各实现自行判断（通常调用 `declaration.scope/2` 并检查是否有合法 scope）
   """
 
   alias Zongzi.Windowing.Context

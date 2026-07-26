@@ -5,13 +5,13 @@ defmodule Zongzi.Util.ID do
   Yes, it's simply identity.
   """
 
-  @typedoc "Declare something's ID."
+  @typedoc "An identifier for a domain entity."
   @type t :: binary()
 
   @typedoc """
-  Identify ID of what.
+  Phantom type tag associating an ID with a specific model.
 
-  Like `t:Enumerable.t/1`, it just for good looking in document.
+  Like `Enumerable.t/1`, this parameter is only for documentation.
   """
   @type t(_any_model) :: t()
 

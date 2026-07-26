@@ -3,8 +3,8 @@ defmodule Zongzi.Windowing.WholeTrack do
   恒将全部 active note 收成单一的 Segment ，用于不需要 phrase
   cache 或兼容 UTAU 等的情况。
 
-  无条件将所有的 active notes 组合成一个 Segment 。若无
-  active note 且无 scope 时返回空列表。
+  将 Timeline 中 active 且存在于 `notes_by_seq` 的 notes 组合成一个 Segment ；
+  无 note 且无 scope 时返回空列表。
 
   scope 由 `Declaration.scope/2` 现场计算（不读 struct 缓存）。
   """

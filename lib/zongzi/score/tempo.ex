@@ -10,7 +10,7 @@ defmodule Zongzi.Score.Tempo do
   @typedoc "Physical time in seconds."
   @type physical_time :: float()
 
-  # ---- 速度变化事件 ----
+  # ---- Tempo Change Event ----
 
   defmodule Event do
     @moduledoc "Tempo change event."
@@ -23,7 +23,7 @@ defmodule Zongzi.Score.Tempo do
   @type tempo_event :: {Tick.numeric_tick(), Event.t()}
   @type tempo_events :: [tempo_event()] | {[tempo_event()], last :: Tick.t()}
 
-  # ---- 速度片段 ----
+  # ---- Tempo Segment ----
 
   defmodule Segment do
     @moduledoc "Behaviour definition for tempo segments."

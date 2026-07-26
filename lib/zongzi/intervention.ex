@@ -68,8 +68,8 @@ defmodule Zongzi.Intervention do
       :anchor,
       :payload,
       :snapshot,
-      strategy: nil,
-      declaration: nil
+      :declaration,
+      strategy: nil
     ],
     id_prefix: "iv_"
 

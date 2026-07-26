@@ -2,9 +2,9 @@ defmodule Zongzi.Util.Object do
   @moduledoc """
   Value Object generator.
 
-  write `use Zongzi.Util.Object, keys: [...]`, and generate:
+  Write `use Zongzi.Util.Object, keys: [...]` to generate:
 
-  - struct defination
+  - struct definition
   - `new/1`
   - `validate/1`
   - `update/2`

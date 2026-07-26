@@ -16,7 +16,7 @@ defmodule Zongzi.Windowing do
   目前 zongzi 内核只提供单策略的版本。
   执行多个策略一般用于针对 interv 的精确控制，前一个的 ctx 传入后一个，需要自己实现。
 
-  Fail-fast when not succeed.
+  任一策略失败即返回错误，不继续执行。
 
   ## Examples
 

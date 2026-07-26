@@ -2,10 +2,10 @@ defmodule Zongzi.Util.Model do
   @moduledoc """
   Domain model helper.
 
-  by invoke `use Zongzi.Util.Model, keys: [...], id_prefix: "xxx"` will generate automatically:
+  Invoking `use Zongzi.Util.Model, keys: [...], id_prefix: "xxx"` generates:
 
-  - struct defination
-  - `new/1` — Have to provide `:id` explicitly (a pure function, not automatically generated).
+  - struct definition
+  - `new/1` — generated; the caller must still provide `:id` explicitly
   - `validate/1`
   - `update/2`
 
@@ -16,7 +16,7 @@ defmodule Zongzi.Util.Model do
 
   ## Writing business functions (recommended)
 
-  Return `{:ok, result}` or `{:error, reason}` .
+  Return `{:ok, result}` or `{:error, reason}`.
   """
 
   @doc "Check if the domain model is valid."
@@ -24,7 +24,7 @@ defmodule Zongzi.Util.Model do
   @optional_callbacks [validate: 1]
 
   defmacro __using__(opts) do
-    # If there'e an error during developing, just RAISE it throw.
+    # If a development-time error occurs, raise it immediately.
     keys = Keyword.fetch!(opts, :keys)
     id_prefix = Keyword.get(opts, :id_prefix)
 
@@ -36,7 +36,7 @@ defmodule Zongzi.Util.Model do
       @keys unquote(keys)
       defstruct @keys
 
-      @doc "Create a new struct based on the attribute. `:id` must be provided explicitly."
+      @doc "Create a new struct based on the attributes. `:id` must be provided explicitly."
       def new(attrs) do
         with {:ok, normalized} <- normalize_attrs(attrs, @keys) do
           case Map.fetch(normalized, :id) do
@@ -50,7 +50,7 @@ defmodule Zongzi.Util.Model do
         end
       end
 
-      @doc "Modify the properties of an existing struct (modify id is not allowed)."
+      @doc "Modify the properties of an existing struct (modifying the id is not allowed)."
       def update(model, attrs) do
         with {:ok, normalized} <- normalize_attrs(attrs, @keys),
              :ok <- if(Map.has_key?(normalized, :id), do: {:error, :id_immutable}, else: :ok),

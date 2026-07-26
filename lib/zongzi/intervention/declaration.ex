@@ -132,7 +132,7 @@ defmodule Zongzi.Intervention.Declaration do
   def supports_on_rebase?(mod) when is_atom(mod), do: function_exported?(mod, :on_rebase, 4)
   def supports_on_rebase?(_), do: false
 
-  @doc "执行相同投影下的批次渲染。"
+  @doc "批量执行 resolve：在相同投影下比对每个 intervention 的快照，分出 ok 与 conflicts。"
   @spec resolve_within([Intervention.t()], term()) :: %{
           ok: [{Intervention.t(), term()}],
           conflicts: [{Intervention.t(), term()}]

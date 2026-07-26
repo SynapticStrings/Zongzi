@@ -12,11 +12,11 @@ defmodule Zongzi.Anchor.ScoredHost do
   - 无 Note 信息 → score 1（垫底）
   - 同 key（同音高）→ 100
   - 同 Window（同渲染窗）→ 50
-  - 跨 Window → `:forbid`（硬约束；seq_to_window 缺映射降为低分 1，不硬禁）
+  - 跨 Window → `:forbid`（硬约束；候选没有 window 映射时不触发 forbid，按 note 信息打分）
 
   同分且同 hops → `{:conflict, :ambiguous_host}`。
 
-  match_threshold / allow_follow_merge 语义同 NoteTriplet，通过 `ScoredHost.Options` 结构传递。
+  `match_threshold` 语义同 NoteTriplet；`allow_follow_merge` 当前在内部被强制设为 `false`，因此 merge tombstone 恒返回 `{:conflict, :merged_away}`。
 
   ## Context 键（共享快照）
 

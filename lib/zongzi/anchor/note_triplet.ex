@@ -13,8 +13,8 @@ defmodule Zongzi.Anchor.NoteTriplet do
   | active | ≥ threshold | `{:ok, {:rebase, updated}}` |
   | active | < threshold | `{:conflict, :adjacency_lost}` |
   | merge_tombstone | — | `{:conflict, :merged_away}`（或 `:follow_merge` relocate） |
-  | delete_tombstone | — | relocate 到最近活跃邻居（双腿扫描） |
-  | missing | — | 依据注入 interv 时的 option 等判断是 conflict 还是 relocated |
+  | delete_tombstone | — | `:orphan_direction` 为 `:prev`/`:next` 时 relocate 到最近活跃邻居，`:never` 时报 `:relocate_forbidden` |
+  | missing | — | 同 delete_tombstone（按 `:orphan_direction` 处理） |
 
   ## match_threshold
 
