@@ -143,7 +143,8 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
   defp merge_spans([], _threshold, _beat, _ctx), do: []
 
   defp merge_spans([first | rest], threshold, _beat, _ctx) do
-    Enum.reduce(rest, {[first], first}, fn span, {acc, prev} ->
+    rest
+    |> Enum.reduce({[first], first}, fn span, {acc, prev} ->
       gap = span.start - prev.end
 
       if gap < threshold do
@@ -153,12 +154,13 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
           seq_ids: prev.seq_ids ++ span.seq_ids
         }
 
-        {List.replace_at(acc, -1, merged), merged}
+        {[merged | tl(acc)], merged}
       else
-        {acc ++ [span], span}
+        {[span | acc], span}
       end
     end)
     |> elem(0)
+    |> Enum.reverse()
   end
 
   # 对已切开的相邻块应用 1/2 空拍归属（仅当 gap >= threshold）
@@ -191,8 +193,8 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
           {left2, right2}
         end
 
-      {done ++ [left2], right2}
+      {[left2 | done], right2}
     end)
-    |> then(fn {done, last} -> done ++ [last] end)
+    |> then(fn {done, last} -> Enum.reverse([last | done]) end)
   end
 end
