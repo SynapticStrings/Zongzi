@@ -15,7 +15,7 @@ defmodule Zongzi.Helpers do
 
       iex> Zongzi.Helpers.normalize_attrs(
       ...> [name: "初音ミク", platform: {:yamaha, :vocaloid}, extra: "Miku miku~",
-      ...> unrealted_context: %{blabla: nil}], [:name, :platform, extra: ""])
+      ...> unrelated_context: %{blabla: nil}], [:name, :platform, extra: ""])
       {:ok,
       %{
         extra: "Miku miku~",

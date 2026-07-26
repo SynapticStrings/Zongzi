@@ -300,6 +300,44 @@ defmodule Zongzi.TimelineTest do
     end
   end
 
+  # ---- splice_before ----
+
+  describe "splice_before/3" do
+    test "空列表不变" do
+      {:ok, tl, _notes} = build_timeline_3()
+      [a, b, c] = Timeline.to_list(tl)
+      {:ok, tl, []} = Timeline.splice_before(tl, [], a)
+      assert Timeline.to_list(tl) == [a, b, c]
+    end
+
+    test "在中间 splice 一组音符" do
+      {:ok, tl, _notes} = build_timeline_3()
+      [a, b, c] = Timeline.to_list(tl)
+      {:ok, n1} = build_note(start_tick: 240)
+      {:ok, n2} = build_note(start_tick: 360)
+
+      {:ok, tl, inserted} = Timeline.splice_before(tl, [n1, n2], b)
+      assert length(inserted) == 2
+      assert Timeline.to_list(tl) == [a, hd(inserted).seq_id, List.last(inserted).seq_id, b, c]
+    end
+
+    test "在 head splice" do
+      {:ok, tl, _notes} = build_timeline_3()
+      [a, b, c] = Timeline.to_list(tl)
+      {:ok, note} = build_note(start_tick: 0)
+
+      {:ok, tl, [inserted]} = Timeline.splice_before(tl, [note], a)
+      assert tl.head == inserted.seq_id
+      assert Timeline.to_list(tl) == [inserted.seq_id, a, b, c]
+    end
+
+    test "target 不存在报错" do
+      {:ok, tl, _notes} = build_timeline_3()
+      {:ok, note} = build_note([])
+      assert Timeline.splice_before(tl, [note], 99999) == {:error, {:not_found, 99999}}
+    end
+  end
+
   # ---- delete_range ----
 
   describe "delete_range/3" do

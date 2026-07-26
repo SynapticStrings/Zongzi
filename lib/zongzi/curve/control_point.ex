@@ -4,14 +4,14 @@ defmodule Zongzi.Curve.ControlPoint do
   """
 
   # --------------------------------------------------
-  # tick: non_neg_integer  (Chunk.start_tick + offset)
+  # tick: non_neg_integer  (absolute tick on the timeline)
   # value: float           (parameter value, e.g. cents, ratio)
   #
   # handle_left / handle_right are used by Bezier.
-  # nil  -> auto (1/3 rule or mirror)
+  # nil  -> auto (1/3 rule)
   # %{tick: integer(), value: float()}  -> offset from anchor
   #
-  # CatmullRom / Linear / Step ignore these handles.
+  # CatmullRom ignores these handles.
   # --------------------------------------------------
 
   @typedoc "Bezier control handle"

@@ -1,8 +1,8 @@
 defmodule Zongzi.Curve.Chunk do
   @moduledoc "A curve segment."
   # Adapter + container pattern: behaviour callbacks live on the adapter module.
-  # container.points[].tick is an offset relative to start_tick.
-  # end_tick is computed on demand as adapter.span(container) + start_tick and not stored.
+  # container.points[].tick is an absolute tick on the timeline.
+  # end_tick is computed on demand as adapter.span(container) and not stored.
 
   alias Zongzi.Util.ID
 

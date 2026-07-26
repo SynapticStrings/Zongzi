@@ -5,7 +5,7 @@ defmodule Zongzi.Curve.Adapter do
   ## Example
 
       defmodule Foo do
-        # State exists, usually
+        # Adapter-specific fields go here.
         use Zongzi.Curve.Adapter, keys: ...
 
         @impl Zongzi.Curve.Adapter
@@ -35,11 +35,14 @@ defmodule Zongzi.Curve.Adapter do
   @doc "Returns the list of control points inside the container, in ticks."
   @callback control_points(container :: struct()) :: [ControlPoint.t()]
 
-  @doc "Returns the curve's time span (tick offset of the last control point). Empty curves return 0."
+  @doc "Returns the curve's time span (the absolute tick of the last control point). Empty curves return 0."
   @callback span(container :: struct()) :: non_neg_integer()
 
   @doc "Samples the curve at the given tick sequence and returns a `float-32-native` binary. `tick_seq` may be a list or `Range`."
-  @callback rasterize(container :: struct(), tick_seq :: Enumerable.t(Zongzi.Score.Tick.t())) ::
+  @callback rasterize(
+              container :: struct(),
+              tick_seq :: Enumerable.t(Zongzi.Score.Tick.numeric_tick())
+            ) ::
               binary()
   # Replaceable with a NIF later.
 

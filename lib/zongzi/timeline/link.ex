@@ -51,7 +51,7 @@ defmodule Zongzi.Timeline.Link do
 
   # ---- Unlink ----
 
-  @doc "Removes `seq_id` from the linked list (only adjusts pointers, does not delete node data)."
+  @doc "Removes `seq_id` from the linked-list triple by rewiring its neighbors' pointers and deleting its own node entry."
   def unlink({head, tail, nodes}, seq_id) do
     {prv, nxt} = Map.fetch!(nodes, seq_id)
     nodes = Map.delete(nodes, seq_id)

@@ -21,7 +21,8 @@ defmodule Zongzi.Score.Key do
   # Create
   @callback new(any()) :: {:ok, key_struct()} | {:error, term()}
 
-  # Save as stub, doesn't requied implementation new. so as from_midi/2
+  # No default implementations are provided; each tuning system must implement
+  # `new/1` and `from_midi/2`.
   @callback from_score(score_data :: term(), type :: atom(), ctx :: term()) ::
               {:ok, key_struct()} | {:error, term()}
 

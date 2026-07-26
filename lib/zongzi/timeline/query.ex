@@ -181,6 +181,7 @@ defmodule Zongzi.Timeline.Query do
       st = status(timeline, next)
 
       if active_only? and st != :active do
+        # Skip tombstones without counting them toward the hop distance.
         do_collect_cells(timeline, next, dir, count, active_only?, acc, n)
       else
         cell = %{

@@ -11,7 +11,7 @@ defmodule Zongzi.Score.Note do
 
   It must be serializable.
 
-  list, doct, string, number, nil, etc.
+  maps, lists, strings, numbers, nil, etc.
   """
   @type metadata :: %{binary() => term()}
 
@@ -44,8 +44,8 @@ defmodule Zongzi.Score.Note do
   @doc """
   Create new note.
 
-  `seq_id` 默认由下游 `Timeline.insert_note/2` 分配，
-  反序列化时可以显式传入已有的 `:seq_id`。
+  `seq_id` is assigned downstream by `Timeline.insert_note/2`.
+  Pass an existing `:seq_id` explicitly when deserializing.
 
   ## Examples
 
@@ -167,7 +167,7 @@ defmodule Zongzi.Score.Note do
   @spec get_metadata(t()) :: {:ok, metadata()}
   def get_metadata(note), do: {:ok, note.metadata}
 
-  # 使用 Map.fetch/2 区分是 nil 还是 not exist
+  # Uses Map.fetch/2 to distinguish between a nil value and a missing key.
   @spec get_metadata(t(), key :: binary()) ::
           {:ok, term()} | {:error, {:key_not_found, key :: binary()}}
   def get_metadata(note, key) when is_binary(key) do
@@ -247,8 +247,8 @@ defmodule Zongzi.Score.Note do
   ## Options
 
   - `:gap_tolerance` — maximum allowed gap between notes in ticks (default 0: must be adjacent or overlapping)
-  - `:lyric_merger` — pluggable lyric concatenation function (`fn/2 -> ok | error`); defaults to concatenating when both are non-nil
-  - `:annotation_merger` — pluggable annotation merge function (`fn/2 -> ok | error`); defaults to the first non-nil value
+  - `:lyric_merger` — pluggable lyric concatenation function (`({Note.t(), Note.t()} -> {:ok, term()} | {:error, term()})`); defaults to concatenating when both are non-nil
+  - `:annotation_merger` — pluggable annotation merge function (`({Note.t(), Note.t()} -> {:ok, term()} | {:error, term()})`); defaults to the first non-nil value
 
   ## Behaviour
 

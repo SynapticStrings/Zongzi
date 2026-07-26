@@ -1,8 +1,9 @@
 defmodule Zongzi.Score.Key.TwelveET do
   @moduledoc """
-  Implement 12ET.
+  12-tone equal temperament pitch adapter.
 
-  Internally stored as MIDI numbers (integers).
+  Stores the pitch as a MIDI note number. `new/1` accepts any number; `to_midi/1`
+  returns a float.
   """
 
   use Zongzi.Score.Key
@@ -17,7 +18,7 @@ defmodule Zongzi.Score.Key.TwelveET do
   @impl true
   def from_midi(midi, _ctx), do: new(midi)
 
-  # ---- implement Inner protocal ----
+  # ---- Inner protocol implementation ----
 
   defimpl Inner, for: __MODULE__ do
     def to_midi(%{midi: midi}), do: midi * 1.0

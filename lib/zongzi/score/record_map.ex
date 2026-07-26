@@ -13,10 +13,11 @@ defmodule Zongzi.Score.RecordMap do
   ## Example
 
       # TempoMap's compile
-      reducer = fn start_tick, end_tick, event, current_sec ->
-        with {:ok, strategy} <- Tempo.build_segment_from_event(...) do
-          duration = Tempo.duration_sec(strategy)
-          {:ok, %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
+      reducer = fn start_pos, end_pos, event, current_sec ->
+        end_tick = if end_pos == Record.open_end(), do: Tick.get_dynamic_tick(), else: end_pos
+        with {:ok, strategy} <- Tempo.build_segment_from_event(event.module, start_tick, end_tick, event.context) do
+          duration = Tempo.duration_sec(strategy, tpqn)
+          {:ok, %{start_pos: start_pos, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
            current_sec + duration}
         end
       end
@@ -94,7 +95,7 @@ defmodule Zongzi.Score.RecordMap do
     do_find(tuple, target_pos, 0, tuple_size(tuple) - 1)
   end
 
-  # ---- Inner fuctions ----
+  # ---- Inner functions ----
 
   # The final position is valid
   defp end_position_valid?(:open_end), do: :ok

@@ -36,7 +36,7 @@ defmodule Zongzi.Score.Record do
   A list of records.
 
   May be a plain list or a pair `{records, last}` with a dynamic end.
-  Use `Tick.dynamic_tick()` for `last` when the final segment has no fixed end position.
+  Use `Tick.get_dynamic_tick/0` for `last` when the final segment has no fixed end position.
   """
   @type records :: [t()] | {[t()], last :: Tick.t()}
 end

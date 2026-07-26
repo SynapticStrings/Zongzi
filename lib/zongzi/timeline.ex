@@ -27,7 +27,7 @@ defmodule Zongzi.Timeline do
   For batch operations:
 
   - Append multiple notes at once
-  - Insert a batch of notes before or after a target note
+  - Insert a batch of notes before or after a target note (`splice_before/3` and `splice_after/3`)
   - Delete several notes
 
   ## Query Primitives
@@ -65,7 +65,7 @@ defmodule Zongzi.Timeline do
   ]
 
   @doc """
-  Create blank Timeline.
+  Creates a blank timeline.
 
   ## Examples
 
@@ -385,6 +385,57 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
+  Batch splice: attaches a group of notes before `target_seq` as a whole. O(n) to build the sub-chain + O(1) splice.
+
+  Notes are linked in the order they are passed in, and `seq_id`s are allocated automatically.
+  """
+  @spec splice_before(t(), [Note.t()], SeqID.t()) :: {:ok, t(), [Note.t()]} | {:error, term()}
+  def splice_before(%__MODULE__{} = timeline, [], _target_seq) do
+    {:ok, timeline, []}
+  end
+
+  def splice_before(%__MODULE__{} = timeline, notes, target_seq) when is_list(notes) do
+    with :ok <- assert_has_node(timeline, target_seq) do
+      {seq_ids, timeline} = generate_batch(timeline, length(notes))
+
+      notes_with_seq =
+        Enum.zip(notes, seq_ids)
+        |> Enum.map(fn {note, sid} -> %{note | seq_id: sid} end)
+
+      # Construct nodes in sub chain
+      sub_nodes = Link.build_sub_chain(seq_ids)
+
+      # Prepend seq_map
+      seq_map =
+        Enum.reduce(notes_with_seq, timeline.seq_map, fn n, acc ->
+          Map.put(acc, n.seq_id, n.id)
+        end)
+
+      # splice: (old prev) -> first -> ... -> last -> target_seq
+      first = hd(seq_ids)
+      last = List.last(seq_ids)
+      {old_prev, _} = Map.fetch!(timeline.nodes, target_seq)
+
+      nodes =
+        timeline.nodes
+        |> Map.merge(sub_nodes)
+        |> Link.put_prev(target_seq, last)
+        |> Link.put_next(last, target_seq)
+
+      nodes =
+        if old_prev do
+          nodes |> Link.put_next(old_prev, first) |> Link.put_prev(first, old_prev)
+        else
+          nodes
+        end
+
+      head = if old_prev, do: timeline.head, else: first
+
+      {:ok, %{timeline | nodes: nodes, seq_map: seq_map, head: head}, notes_with_seq}
+    end
+  end
+
+  @doc """
   Batch-deletes all `seq_id`s in the range `from_seq..to_seq` (marks tombstones without breaking the chain).
 
   `from_seq` must precede `to_seq` in the linked list (or be equal to it).
@@ -422,7 +473,7 @@ defmodule Zongzi.Timeline do
 
   `extra_refs` is provided to support undo.
   """
-  @spec gc(t(), [Zongzi.Intervention.t()], [Zongzi.Intervention.t()]) :: {:ok, t()}
+  @spec gc(t(), [Zongzi.Intervention.t()], [SeqID.t()]) :: {:ok, t()}
   def gc(%__MODULE__{} = timeline, interventions, extra_refs \\ []) do
     live_refs =
       interventions

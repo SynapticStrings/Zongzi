@@ -4,10 +4,10 @@ defmodule Zongzi.Curve.Adapter.Bezier do
 
   Each `ControlPoint` may carry optional `handle_left` / `handle_right`
   fields which are relative offsets from the anchor (e.g. `%{tick: 50, value: 0.2}`).
-  When `nil`, the 1/3 rule auto-computes a smooth default.
+  When `nil`, the 1/3 rule auto-computes a horizontal handle.
 
-  Rasterization uses recursive bisection (40 iterations) to invert the x(t) cubic,
-  then evaluates y(t).
+  Rasterization uses binary bisection on the parameter `t` (40 iterations) to invert
+  the x(t) cubic, then evaluates y(t).
   """
 
   alias Zongzi.Curve.ControlPoint
