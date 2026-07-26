@@ -176,7 +176,7 @@ defmodule Zongzi.Windowing.RestSplit3Beats do
         if gap >= threshold do
           {
             %{cur_left | end: cur_left.end + 1 * beat},
-            %{right | start: right.start - 2 * beat}
+            %{right | start: max(0, right.start - 2 * beat)}
           }
         else
           {cur_left, right}

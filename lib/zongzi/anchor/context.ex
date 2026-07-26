@@ -8,8 +8,6 @@ defmodule Zongzi.Anchor.Context do
   Timeline 查询原语不依赖本结构。Strategy 用此访问 Note **静态**字段
   以辅助选宿主——不得读投影输出（投影判断是 `Declaration.resolve` 的事）。
 
-  与 `Anchor.ScoredHost` / `choose_host` 中的「host」（新 focus seq）不是同一概念。
-
   ## 键
 
   本 Context 仅携带策略无关的批级共享快照。策略/渠道级旋钮放在各自 `Options` struct 中，

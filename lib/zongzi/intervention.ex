@@ -84,9 +84,13 @@ defmodule Zongzi.Intervention do
         timeline,
         projection
       ) do
-    with {:ok, interv} <- update(interv, payload: payload, anchor: anchor),
-         {:ok, interv} <- update(interv, snapshot: declaration.snapshot(projection, interv)),
-         nil <- check_timeline(interv, timeline) do
+    with {:ok, interv} <-
+           update(interv,
+             payload: payload,
+             anchor: anchor,
+             snapshot: declaration.snapshot(projection, interv)
+           ),
+         [] <- check_timeline(interv, timeline) do
       {:ok, interv}
     else
       {:error, _} = err -> err
@@ -117,11 +121,11 @@ defmodule Zongzi.Intervention do
 
   defp check_timeline(%__MODULE__{strategy: {strategy_mod, _opts}} = interv, timeline) do
     strategy_mod.referenced_seqs(interv)
-    |> Enum.find(&(!Zongzi.Timeline.Query.active?(timeline, &1)))
+    |> Enum.reject(&Zongzi.Timeline.Query.active?(timeline, &1))
   end
 
   defp check_timeline(%__MODULE__{strategy: nil} = interv, timeline) do
     Zongzi.Anchor.NoteTriplet.referenced_seqs(interv)
-    |> Enum.find(&(!Zongzi.Timeline.Query.active?(timeline, &1)))
+    |> Enum.reject(&Zongzi.Timeline.Query.active?(timeline, &1))
   end
 end

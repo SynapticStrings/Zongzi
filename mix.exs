@@ -2,8 +2,8 @@ defmodule Zongzi.MixProject do
   use Mix.Project
 
   @version "0.3.0"
-  @description "A protocol and BEAM implementation" <>
-                 "for preserves user edits across upstream regeneration cycles" <>
+  @description "A protocol and BEAM implementation " <>
+                 "for preserve user edits across upstream regeneration cycles" <>
                  "in singing synthesis application."
 
   def project do

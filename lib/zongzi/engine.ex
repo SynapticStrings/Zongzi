@@ -101,6 +101,6 @@ defmodule Zongzi.Engine do
 
   @optional_callbacks [render: 1]
 
-  def supports_render?(mod) when is_atom(mod), do: function_exported?(mod, :render, 1)
+  def supports_render?(mod) when is_atom(mod), do: Code.ensure_loaded?(mod) and function_exported?(mod, :render, 1)
   def supports_render?(_), do: false
 end

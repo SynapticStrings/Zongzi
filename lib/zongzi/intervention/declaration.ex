@@ -129,7 +129,7 @@ defmodule Zongzi.Intervention.Declaration do
 
   @optional_callbacks on_rebase: 4
 
-  def supports_on_rebase?(mod) when is_atom(mod), do: function_exported?(mod, :on_rebase, 4)
+  def supports_on_rebase?(mod) when is_atom(mod), do: Code.ensure_loaded?(mod) and function_exported?(mod, :on_rebase, 4)
   def supports_on_rebase?(_), do: false
 
   @doc "批量执行 resolve：在相同投影下比对每个 intervention 的快照，分出 ok 与 conflicts。"
