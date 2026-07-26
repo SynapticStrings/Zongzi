@@ -1,8 +1,8 @@
 defmodule Zongzi.Curve.Chunk do
-  @moduledoc "一条曲线段"
-  # adapter + container 模式，behaviour 回调直接在 adapter 模块上
-  # container.points[].tick 为相对 start_tick 的偏移
-  # end_tick 通过 adapter.span(container) + start_tick 按需计算，不存储
+  @moduledoc "A curve segment."
+  # Adapter + container pattern: behaviour callbacks live on the adapter module.
+  # container.points[].tick is an offset relative to start_tick.
+  # end_tick is computed on demand as adapter.span(container) + start_tick and not stored.
 
   alias Zongzi.Util.ID
 

@@ -2,23 +2,23 @@ defmodule Zongzi.Helpers do
   @moduledoc "Some helpers."
 
   @doc """
-  规整属性，仅保留 `fields` 中声明的键。
+  Normalizes attributes, keeping only keys declared in `fields`.
 
-  输入合法会返回 `{:ok, normalized_result}` ，输入需要满足：
+  Returns `{:ok, normalized_result}` for valid input, which must satisfy:
 
-  - `attrs`: 包括 Map 以及 Keywords
-  - `fields`: 列表，元素包括原子以及元组
+  - `attrs`: a Map or Keyword list
+  - `fields`: a list of atoms or `{key, default}` tuples
 
-  否则会返回对应的错误。
+  Otherwise returns the corresponding error.
 
   ### Examples
 
       iex> Zongzi.Helpers.normalize_attrs(
-      ...> [name: "初音ミク", platform: {:yamaha, :vocaloid}, extra: "公主殿下赛高！",
+      ...> [name: "初音ミク", platform: {:yamaha, :vocaloid}, extra: "Miku miku~",
       ...> unrealted_context: %{blabla: nil}], [:name, :platform, extra: ""])
       {:ok,
       %{
-        extra: "公主殿下赛高！",
+        extra: "Miku miku~",
         name: "初音ミク",
         platform: {:yamaha, :vocaloid}
       }}
@@ -42,7 +42,7 @@ defmodule Zongzi.Helpers do
     end
   end
 
-  # 检查允许集
+  # Builds the set of allowed keys.
 
   defp build_allowed_set(fields) when is_list(fields) do
     Enum.reduce_while(fields, {:ok, MapSet.new()}, fn
@@ -59,7 +59,7 @@ defmodule Zongzi.Helpers do
 
   defp build_allowed_set(other), do: {:error, {:invalid_fields, other}}
 
-  # 检查属性
+  # Normalizes attributes into key-value pairs.
 
   defp to_pairs(attrs) when is_map(attrs), do: {:ok, attrs}
 
@@ -73,7 +73,7 @@ defmodule Zongzi.Helpers do
 
   defp to_pairs(other), do: {:error, {:invalid_attrs, other}}
 
-  # 标准化
+  # Normalizes a key to an atom.
 
   defp normalize_key(k) when is_atom(k), do: k
 

@@ -1,5 +1,5 @@
 defmodule Zongzi.Curve.Adapter.CatmullRom do
-  @moduledoc "Catmull-Rom 曲线适配器（naive 参考实现）"
+  @moduledoc "Catmull-Rom curve adapter (naive implementation)."
 
   alias Zongzi.Curve.ControlPoint
 
@@ -46,13 +46,14 @@ defmodule Zongzi.Curve.Adapter.CatmullRom do
     end
   end
 
-  # 边界填充：复制首尾控制点，保证首尾段也有完整的 P0-P3
+  # Boundary padding: duplicate the first and last control points so the first
+  # and last segments also have a full P0-P3 set.
   defp boundary_pad([p | _] = points) do
     last = List.last(points)
     [p | points] ++ [last]
   end
 
-  # 在给定 tick 处采样
+  # Sample at specific tick
   defp sample_at(points, tension, first_tick, last_tick, tick) do
     cond do
       tick <= first_tick -> hd(points).value
@@ -61,7 +62,7 @@ defmodule Zongzi.Curve.Adapter.CatmullRom do
     end
   end
 
-  # 找到 tick 所在段 [P_i, P_{i+1}]，做 Catmull-Rom 插值
+  # Finds the segment [P_i, P_{i+1}] containing the tick and performs Catmull-Rom interpolation.
   defp interpolate_segment([p0, p1, p2, p3 | _], tension, tick)
        when tick >= p1.tick and tick <= p2.tick do
     span = p2.tick - p1.tick
@@ -73,9 +74,9 @@ defmodule Zongzi.Curve.Adapter.CatmullRom do
     interpolate_segment(rest, tension, tick)
   end
 
-  # Catmull-Rom 插值（带 tension）
-  # 使用 Hermite 基：先算切线，再做三次 Hermite 插值
-  # m_i = (1 - τ) * (P_{i+1} - P_{i-1}) / 2  (均匀参数化)
+  # Catmull-Rom interpolation (with tension).
+  # Uses Hermite basis: compute tangents first, then perform cubic Hermite interpolation.
+  # m_i = (1 - τ) * (P_{i+1} - P_{i-1}) / 2  (uniform parameterization)
   defp catmull_rom(p0, p1, p2, p3, t, tension) do
     m1 = (1.0 - tension) * (p2 - p0) / 2.0
     m2 = (1.0 - tension) * (p3 - p1) / 2.0

@@ -10,12 +10,12 @@ defmodule Zongzi.Anchor do
   语义存活判定属于 `Declaration.resolve`（渲染时），
   本模块只做结构锚的批量判定（编辑后）。
 
-  ## 两阶段全景
+  ## Overview of 2 Phase
 
-  1. **编辑后** — `Anchor.rebase_all/4`（本模块）
+  1. On edit: `Zongzi.Anchor.rebase_all/4`
      结构锚 rebase → preserve/rebase/relocate/conflict 分类
 
-  2. **渲染时** — 各引擎 `render` → `Declaration.resolve/2`
+  2. On engine: 各引擎 `check` → `Declaration.resolve/2`
      snapshot 比对 → delta apply / conflict
 
   ## 谁调用
@@ -23,7 +23,7 @@ defmodule Zongzi.Anchor do
   **Caller**（库外编排者）在 Timeline 写操作落地后调用本模块，
   并注入 `Anchor.Context`（Note 快照等）。zongzi 不实现 Caller。
 
-  ## 交互契约
+  ## Interact Protocol
 
       # edit batch ───────────────────────────────────┐
       #     │                                         │
@@ -33,7 +33,7 @@ defmodule Zongzi.Anchor do
       #     ▼                                         │
       # Anchor.rebase_all(ints, timeline, ctx)  ←── Caller 注入 Context
       #     │
-      #     ├─ survived [Intervention.t()] ──→ 可进 render request
+      #     ├─ survived [Intervention.t()] ──→ 可进 Engine's check request
       #     │
       #     └─ conflicts [{int, reason}]  ──→ 上浮 UI
   """
