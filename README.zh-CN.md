@@ -29,14 +29,14 @@ sequenceDiagram
     loop 对抗轮
         User->>Caller: 挂/撤 interventions 和/或 编辑 notes
         Caller->>Zongzi: Timeline 更新
-        Caller->>Zongzi: Anchor.rebase_all(ints, tl, ctx)
+        Caller->>Zongzi: Anchor.rebase_all(ints, tl, ctx, opts)
         Zongzi-->>Caller: survived + 结构 conflicts
         Caller-->>User: 结构 conflicts（若有）
 
         Note over Caller: Windowing.run_stages → [Segment]
         Caller->>Engine: check(%{segments: ...})
         Engine-->>Caller: check_artifact ± semantic conflicts
-        Caller->>Engine: render(%{segments: ...})（可选，重）
+        Caller->>Engine: render(%{request: %{segments: ...}, artifact: ..., fingerprint: ...})（可选，重）
         Engine-->>Caller: render_artifact
         Caller-->>User: check/render 结果
     end

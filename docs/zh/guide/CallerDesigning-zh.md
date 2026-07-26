@@ -26,18 +26,20 @@ gc 与 rebase 的参照
 （seq_b 成为 merge 墓碑）
 - `delete_note/2` → `{:ok, tl}`：删该 seq
 - `move_note/4` → `{:ok, tl}`：仅链序变化，`notes_by_seq` 不动
-- `splice_after/3` → `{:ok, tl, notes}`：逐个写回
+- `splice_after/3` / `splice_before/3` → `{:ok, tl, notes}`：逐个写回
 - `delete_range/3` → `{:ok, tl}`：逐个删除
-- `gc/2` → `{:ok, tl}`：物理移除无引用墓碑；`notes_by_seq` 本就不该含墓碑，
-无需动作
+- `gc/3` → `{:ok, tl}`：物理移除无引用墓碑；`extra_refs` 用于支持 undo；
+`notes_by_seq` 本就不该含墓碑，无需动作
 - Note 层修改（`Note.drag_note/2`、`drag_duration/2`、`update_lyric/2`、
 `update_annotation/2`、`update_metadata/2`）→ `{:ok, note}`：
 不经过 Timeline，Caller 自行按原 seq 写回
 
 ## Windowing 约束
 
-`Zongzi.Windowing.Context.new/1` 要求 `notes_by_seq` 覆盖全部 active seq，
-缺任何一个都会返回 `{:error, {:missing_notes_for_seq, seqs}}`。
+`Zongzi.Windowing.Context.new/1` 只要求 `:timeline`，`notes_by_seq` 默认 `%{}`。
+是否要求覆盖全部 active seq 由各 `Windowing.Strategy` 实现决定；
+目前 `RestSplit3Beats` 和 `WholeTrack` 在执行 `window/1` 时若发现缺失会返回
+`{:error, {:missing_notes_for_seq, seqs}}`。
 该错误几乎总是上表某一步漏同步所致。
 
 ## 编辑回路
@@ -48,7 +50,7 @@ gc 与 rebase 的参照
     notes = Map.put(notes, note.seq_id, note)
     %{ survived: ..., conflicts: ..., decisions: ...} = Anchor.rebase_all(ints, tl, ctx)
     wctx = Windowing.Context.new(...)
-    {:ok, results} = Windowing.run_stages(wctx, stages)
+    {:ok, segments} = Windowing.run_stages(wctx, stages)
     # → Engine.check / Engine.render ...
 
 新 Note 的 ID 由 Caller 注入：`Zongzi.Util.ID.generate_id("Note_")`。

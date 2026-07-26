@@ -5,7 +5,7 @@
 ## 问题
 
 pitch 曲线 intervention 挂在 note A 上。A 被 split 成 A1 + A2。
-- 结构层: triplet rebase 2/3 match -> {:ok, :preserve}
+- 结构层: triplet rebase 2/3 match -> {:ok, {:rebase, updated}}（仅 3/3 才是 :preserve）
 - 语义层: 曲线 tick 边界跨到 A2 身上
 
 ## 已落地的修复

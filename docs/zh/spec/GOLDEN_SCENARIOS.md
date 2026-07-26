@@ -26,7 +26,7 @@ Zongzi 及基于其开发的 SVS 编辑器的显著不同，是出发点是**跨
 | G-AN-03 | delete 孤儿 | focus 删除 → relocate（方向 / 打分）或 no_host | NoteTriplet / ScoredHost | 有单测（zongzi 核） |
 | G-AN-04 | 跨窗 forbid | ScoredHost 在 seq_to_window 下拒绝跨窗宿主 | ScoredHost | 有单测（zongzi 核，Context 注入） |
 | G-INT-01 | 挂载→编辑→rebase→resolve | 完整对抗一轮（mock Declaration） | ZongziFeasibility | 已落地 |
-| G-INT-02 | snapshot 失配 | 投影变了 → conflict / skip，不静默 apply | Declaration 实现 | 已落地 |
+| G-INT-02 | snapshot 失配 | 投影变了 → conflict，不静默 apply | Declaration 实现 | 已落地 |
 | G-INT-03 | 变速 scope | 仅变速，无音符编辑 → rebase_all 全 preserve | Anchor / Declaration | 已落地 |
 | G-INT-04 | 变速 scope | 变速 + tick 基准 pitch 干预 → resolve 通过 | Declaration | 已落地 |
 | G-INT-05 | 变速 scope | 变速 + 秒基准 phoneme timing → resolve conflict | Declaration | 已落地 |
@@ -51,7 +51,7 @@ Zongzi 及基于其开发的 SVS 编辑器的显著不同，是出发点是**跨
 - Given: ...
 - When: ...
 - Then (结构): preserve | rebase | relocate | conflict(...)
-- Then (语义, 可选): apply | conflict | skip
+- Then (语义, 可选): apply | conflict
 - 非目标: ...（例如不测 UI 手绘）
 ```
 

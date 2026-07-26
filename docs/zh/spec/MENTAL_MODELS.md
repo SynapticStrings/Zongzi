@@ -24,9 +24,9 @@ zongzi = **序列真相 + 结构 rebase + 契约壳**。
 ─────────────────                ─────────────────
 Timeline 已更新                  Engine 生成投影
     ↓                                ↓
-Anchor.Strategy.rebase           Declaration.resolve
+Zongzi.Anchor.rebase_all/4       Declaration.resolve
 preserve / rebase /              snapshot 一致 → apply delta
-relocate / conflict              不一致 → conflict（或 channel 策略允许的 skip）
+relocate / conflict              不一致 → conflict
     ↓                                ↓
 survived → 可进 Request          写入 artifact / 上浮 UI
 ```
@@ -69,8 +69,7 @@ Intervention 描述：「在某处（anchor）、对某通道（channel）、做
   anchor: {prev_seq | nil, current_seq, next_seq | nil},
   payload: term(),       # delta / 控制点等「意图」
   snapshot: term(),      # 挂载时原始值；resolve 比对用
-  scope: term(),         # 可选缓存；真源仍是 Declaration.scope/2
-  strategy: module() | nil  # Anchor.Strategy；默认 NoteTriplet
+  strategy: {module(), term()} | nil  # Anchor.Strategy + opts；默认 NoteTriplet
 }
 ```
 
@@ -88,7 +87,7 @@ Segment  = 「这一锅 [start,end) + seq_ids」（批处理，瞬态；非历�
 - **`Windowing.Strategy`**：单一回调 `window(Context) → {:ok, Context} | error`（Segments 在 `Context.current_segments`）；`Windowing.run_stages` 串行调用多个策略模块，与 plug 管道的唯一区别是不走 atom 分发。  
 - **`Segment`**：`start_tick` / `end_tick` 左闭右开 + `seq_ids`。  
 - **Context**：`timeline` + `notes_by_seq` + 可选 TimeSigMap / TempoMap / 存活 interventions。  
-- intervention 在 Strategy 内按 **`channel` pattern match** 决定是否/如何撑窗。
+- intervention 是否/如何撑窗由各 Strategy 实现自行判断；`RestSplit3Beats` 不区分 channel，所有返回合法 scope 的 intervention 都会并入。
 
 ### 管道顺序（硬）
 
@@ -101,7 +100,7 @@ edit → Timeline → rebase_all → Windowing.run_stages(survived intervs conte
 
 - 相邻 content 空档 **≥ 3 拍** 才切开。  
 - **头 1 个空拍归前片，后 2 个空拍归后片**；更长空隙中间为死区。  
-- 「拍」来自 TimeSig（无则显式假定）；切点拍号取前块端。
+- 「拍」目前来自 `opts.beat_ticks` 或 `opts.tpqn`（无则默认 480）；`time_sig_map` 尚未接入。
 
 ### Engine
 

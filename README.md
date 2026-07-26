@@ -29,14 +29,14 @@ sequenceDiagram
     loop antagonistic loop between user editing and constraints
         User->>Caller: mount/remove interventions and/or edit notes
         Caller->>Zongzi: update Timeline
-        Caller->>Zongzi: Anchor.rebase_all(ints, tl, ctx)
+        Caller->>Zongzi: Anchor.rebase_all(ints, tl, ctx, opts)
         Zongzi-->>Caller: survived + structural conflicts
         Caller-->>User: maybe structural conflicts
 
         Note over Caller: Windowing.run_stages → [Segment]
         Caller->>Engine: check(%{segments: ...})
         Engine-->>Caller: check_artifact ± semantic conflicts
-        Caller->>Engine: render(%{segments: ...}) (heavy, optional)
+        Caller->>Engine: render(%{request: %{segments: ...}, artifact: ..., fingerprint: ...}) (heavy, optional)
         Engine-->>Caller: render_artifact
         Caller-->>User: check/render result
     end

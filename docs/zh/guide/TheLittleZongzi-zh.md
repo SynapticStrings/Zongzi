@@ -367,7 +367,9 @@ flowchart TB
 
 ### Windowing 把 Timeline 切成什么给 Engine？为什么要切？
 
-将整个 Timeline 以及音符序列切成片段，以便于外部应用实现基于乐句的缓存与增量生成等特性，同时出于简化 API 以及兼容，哪怕不需要外部缓存，也会将整轨压缩成一个完整片段。
+将 Timeline 以及音符序列切成片段，以便于外部应用实现基于乐句的缓存与增量生成。
+默认策略 `RestSplit3Beats` 会按 3 拍空隙切分；若不需要切分，可显式使用
+`WholeTrack` 策略把整个 Timeline 压缩成一个 Segment。
 
 ```mermaid
 sequenceDiagram
@@ -399,7 +401,11 @@ sequenceDiagram
 
 > *Q2. Engine behaviour 要求实现哪几个函数？输入输出各是什么形状？*
 
-A. 需要一个必选函数 `check/1`，以及一个可选函数 `render/1` ，输入完全一样，是包括诸多对象的字典，输出是外部产出，包括检查解决以及渲染结果。
+A. 需要一个必选函数 `check/1`，以及一个可选函数 `render/1`。
+`check/1` 接收 `request()`（含 `segments`、`notes`、`interventions`、`params` 等）。
+`render/1` 接收 `checked_request()` 以确保状态，即 `%{request: request(), artifact: check_artifact(), fingerprint: term()}`，
+其中 `:fingerprint` 用于校验项目状态在 check 之后未被修改。
+两者输出都是引擎自定义产物。
 
 ### preutterance / spill 是什么概念？spill 会导致什么冲突？
 
@@ -416,7 +422,7 @@ spill 可能会导致 interv 和临近音符的边界并不会很清晰，尤其
 
 要回答的问题：
 
-### Declaration behaviour 要求实现哪几个回调？（scope / snapshot / resolve）
+### Declaration behaviour 要求实现哪几个回调？（scope / snapshot / resolve，以及可选的 on_rebase）
 
 从上文的 preutterance/spill 不难得出一个问题：如果两个音符相距很远，其略微越界的 interv 并不会互相影响，但是在 Timeline 中很容易被污染，怎么办？
 

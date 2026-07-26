@@ -18,5 +18,8 @@
 
 #### Record
 
-这里的 timeline 和 `Zongzi.Timeline` 有什么区别？ <- 审阅 `Zongzi.Score.Record` 时有感
+这里的 timeline 和 `Zongzi.Timeline` 有什么区别？
+`Zongzi.Score.Record` 是通用的 tick/bar 事件抽象（如 Tempo / TimeSig），
+`Zongzi.Timeline` 是音符序列的邻接表 + seq_id 真相源；二者同名不同义。
+当前代码通过 `RecordMap` 编译 Record 列表做二分查找，`Timeline` 不参与 Record 层。
 

@@ -22,14 +22,14 @@ Segment     = 「这一锅 [start,end) + seq_ids」（瞬态批处理）
 ```
 
 - `Windowing.run_stages(ctx, [RestSplit3Beats, ...])` 串行调用策略模块，前一策略产出的 `Context` 传入下一策略；与 plug 管道的唯一区别是不走 atom 分发。  
-- intervention 按 `channel` pattern match 决定是否撑窗。  
+- intervention 是否撑窗由各 Strategy 实现自行判断；`RestSplit3Beats` 不区分 channel，所有返回合法 scope 的 intervention 均并入。  
 - 默认策略 `RestSplit3Beats`：空 **≥ 3 拍** 才切开；**1 拍归前、2 拍归后**；更长空隙中间死区。  
 - `WholeTrack`：单一切片（无 phrase cache 引擎友好）。  
 
 ## 管道（硬）
 
 ```text
-edit → Timeline → Anchor.rebase_all
+edit → Timeline → Anchor.rebase_all/4
   → Windowing.run_stages(survived interventions context)
   → Engine.check →（可选）render
   → 可选 Timeline.gc
@@ -41,7 +41,11 @@ edit → Timeline → Anchor.rebase_all
 
 ```elixir
 @callback check(%{required(:segments) => [Segment.t()], ...})
-@callback render(%{required(:segments) => [Segment.t()], ...})  # optional
+@callback render(%{
+             required(:request) => %{required(:segments) => [Segment.t()], ...},
+             required(:artifact) => check_artifact(),
+             required(:fingerprint) => term()
+           })  # optional
 ```
 
 无 whole/partial 分回调：整轨 = `WholeTrack` → 通常一个 `Segment`。  

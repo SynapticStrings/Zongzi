@@ -44,7 +44,9 @@
 | annotation | 备注 | | |
 | metadata | 元数据 | | |
 | active | 活跃 | | Query.status 的四态之一 |
-| missing | 缺失 | | |
+| merge_tombstone | 合并墓碑 | | |
+| delete_tombstone | 删除墓碑 | | |
+| missing | 缺失 | | Query.status 的四态之一 |
 | preserve | 保留 | | decision 标签之一 |
 | relocate | 重定位 | | decision 标签之一 |
 | split / merge | 拆分 / 合并 | | |
