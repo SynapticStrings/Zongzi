@@ -1,9 +1,8 @@
 defmodule Zongzi.Windowing.Strategy do
   @moduledoc """
+  分窗策略行为声明，类似于 plug 管道。
 
-  类似于 plug 管道，但不同点是直接载入函数而不是 atom 。
-
-  ## 约束（见 decisions/windowing-post-rebase）
+  ## 约束
 
   - 只读 `Context`；不得改 Timeline
   - 不得做 `Declaration.resolve`（语义层）
