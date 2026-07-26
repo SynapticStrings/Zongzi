@@ -3,12 +3,12 @@ defmodule Zongzi.Timeline.Validator do
 
   alias Zongzi.Timeline
 
-  # Validate items
+  # Validates the timeline structure.
   #
-  # - `head` / `tail` exists and same with nodes
-  # - 双向链表指针对称
-  # - `seq_map` has same status with `tombstones`
-  # - `next_seq` 大于所有已分配 seq_id
+  # - `head` / `tail` exist and match the nodes
+  # - doubly-linked list pointers are symmetric
+  # - `seq_map` is consistent with `tombstones`
+  # - `next_seq` is greater than all allocated seq_ids
   @spec validate(Timeline.t()) :: :ok | {:error, term()}
   def validate(%Timeline{} = timeline) do
     with :ok <- validate_head_tail(timeline),

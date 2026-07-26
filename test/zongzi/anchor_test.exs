@@ -154,7 +154,14 @@ defmodule Zongzi.AnchorTest do
     test "intervention carries explicit strategy module, it is used" do
       {:ok, tl, {a, b, c, _d}, _notes} = build_timeline_4()
       int = build_intervention({a, b, c})
-      int = %{int | strategy: {Zongzi.Anchor.NoteTriplet, %Zongzi.Anchor.NoteTriplet.Options{orphan_direction: :next}}}
+
+      int = %{
+        int
+        | strategy:
+            {Zongzi.Anchor.NoteTriplet,
+             %Zongzi.Anchor.NoteTriplet.Options{orphan_direction: :next}}
+      }
+
       {:ok, tl} = Timeline.delete_note(tl, b)
       result = Anchor.rebase_all([int], tl)
       assert length(result.survived) == 1

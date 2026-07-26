@@ -1,35 +1,31 @@
 defmodule Zongzi.Timeline.Query do
   @moduledoc """
-  纯读操作且无副作用的 Timeline 的查询原语。
+  Read-only query primitives for `Timeline` with no side effects.
 
-  下游模块（如 Strategy 和 Windowing）使用这些原语来判定锚存活、选宿主、切窗口。
+  Downstream modules (e.g. `Strategy` and windowing) use these primitives to determine anchor liveness, select hosts, and slice windows.
 
-  ## 不变量
+  Cell status is determined only by lookups in `tombstones` and `seq_map`, so write operations must:
 
-  格子状态 **仅** 由 `tombstones` 与 `seq_map` 两个 O(1) 查找判定。
+  - write both the `nodes` linked list and `seq_map` on insert
+  - remove entries from `nodes`, `seq_map`, and `tombstones` during GC
 
-  写操作保证：
-
-  - insert 同时写 nodes 链表和 seq_map
-  - gc 同时从 nodes 、 seq_map 和 tombstones 移除
-
-  因此不存在「链表里有但 tombstones 和 seq_map 都没有」的状态。
+  There is no state in which a `seq_id` exists in `nodes` but is absent from both `tombstones` and `seq_map`.
   """
 
   alias Zongzi.Timeline
   alias Zongzi.Timeline.{SeqID, Neighborhood}
 
   @typedoc """
-  格子状态。
+  Cell status.
 
-  - `:active` — 非墓碑且 seq_map 有条目
-  - `:merge_tombstone` — 墓碑且 seq_map 仍有（merge 保留映射）
-  - `:delete_tombstone` — 墓碑且 seq_map 已无
-  - `:missing` — 两表均无（已 gc 或从未插入）
+  - `:active` — not a tombstone and present in `seq_map`
+  - `:merge_tombstone` — tombstone still referenced in `seq_map` (merge keeps the mapping)
+  - `:delete_tombstone` — tombstone no longer in `seq_map`
+  - `:missing` — not in either table (GC'd or never inserted)
   """
   @type cell_status :: Neighborhood.status() | :missing
 
-  @doc "获取给定 SeqID 的格子状态。"
+  @doc "Returns the cell status for the given `SeqID`."
   @spec status(Timeline.t(), SeqID.t()) :: cell_status()
   def status(%Timeline{} = timeline, seq_id) do
     cond do
@@ -44,19 +40,19 @@ defmodule Zongzi.Timeline.Query do
     end
   end
 
-  @doc "是否为可承载锚点的活格子，仅在 `:active` 下返回真。"
+  @doc "Returns whether the cell is alive and can host an anchor. Only `true` when `:active`."
   @spec active?(Timeline.t(), SeqID.t()) :: boolean()
   def active?(%Timeline{} = timeline, seq_id), do: status(timeline, seq_id) == :active
 
   @doc """
-  有向扫描，返回候选 SeqID 列表（近→远）。
+  Directed scan returning a list of candidate `SeqID`s ordered from nearest to farthest.
 
   ## Options
 
-  - `:active_only` — 跳过墓碑（默认 `true`）
-  - `:include_self` — 默认 `false`
-  - `:limit` — 最多返回几个候选；`nil` 不限制
-  - `:max_hops` — 最多跨几格（含墓碑格）
+  - `:active_only` — skips tombstones (default `true`)
+  - `:include_self` — default `false`
+  - `:limit` — maximum number of candidates to return; `nil` means no limit
+  - `:max_hops` — maximum number of cells to cross, including tombstone cells
   """
   @spec scan(Timeline.t(), SeqID.t(), :prev | :next, keyword()) :: [SeqID.t()]
   def scan(%Timeline{} = timeline, seq_id, direction, opts \\ [])
@@ -79,12 +75,12 @@ defmodule Zongzi.Timeline.Query do
   end
 
   @doc """
-  焦点邻域。`count` 是每侧收集的格子数（不是格距半径）。
+  Focus neighborhood. `count` is the number of cells collected on each side (not the hop radius).
 
-  ## 选项
+  ## Options
 
-  - `:count` - 查找的数目，默认为 1
-  - `:active_only` - 仅包括活跃的 SeqID ，默认为 false
+  - `:count` - number of cells to collect on each side, default 1
+  - `:active_only` - include only active `SeqID`s, default `false`
   """
   @spec neighborhood(Timeline.t(), SeqID.t(), keyword()) :: Neighborhood.t()
   def neighborhood(%Timeline{} = timeline, seq_id, opts \\ []) do
@@ -102,7 +98,9 @@ defmodule Zongzi.Timeline.Query do
   end
 
   @doc """
-  链表上两点格距（含墓碑格）。任一方不在链表中返回 error。
+  Distance in cells between two nodes on the linked list, including tombstone cells.
+
+  Returns `{:ok, hops}` or `{:error, :not_found}` if either node is not in the list.
   """
   @spec hops(Timeline.t(), SeqID.t(), SeqID.t()) ::
           {:ok, non_neg_integer()} | {:error, :not_found}
@@ -110,13 +108,13 @@ defmodule Zongzi.Timeline.Query do
     unless Timeline.has_node?(timeline, a) and Timeline.has_node?(timeline, b) do
       {:error, :not_found}
     else
-      # 尝试从 a 向 next 方向找 b
+      # Try to find b by walking forward from a.
       case count_hops_forward(timeline, a, b, 0) do
         {:found, n} ->
           {:ok, n}
 
         :not_found ->
-          # 反过来从 b 向 next 方向找 a
+          # Otherwise, walk forward from b to find a.
           case count_hops_forward(timeline, b, a, 0) do
             {:found, n} -> {:ok, n}
             :not_found -> {:error, :not_found}
@@ -125,7 +123,7 @@ defmodule Zongzi.Timeline.Query do
     end
   end
 
-  # ---- private helpers ----
+  # ---- Private helpers ----
 
   defp pass_filter?(timeline, seq_id, true), do: active?(timeline, seq_id)
   defp pass_filter?(_timeline, _seq_id, false), do: true
@@ -133,7 +131,7 @@ defmodule Zongzi.Timeline.Query do
   defp take_limit_list(list, nil), do: list
   defp take_limit_list(list, n) when is_integer(n) and n >= 0, do: Enum.take(list, n)
 
-  # 指针遍历：沿链表方向走，hop 从 1 起算
+  # Pointer traversal: walks along the linked list, starting from hop 1.
   defp walk_dir(_timeline, _from, _dir, _active_only?, max_hops, _limit)
        when is_integer(max_hops) and max_hops <= 0,
        do: []
@@ -166,7 +164,7 @@ defmodule Zongzi.Timeline.Query do
   defp next_in_dir(timeline, seq, :next), do: Timeline.node_next(timeline, seq)
   defp next_in_dir(timeline, seq, :prev), do: Timeline.node_prev(timeline, seq)
 
-  # 收集邻域 cell：每侧收集 count 个
+  # Collects neighborhood cells: `count` cells per side.
   defp collect_cells(timeline, from, dir, count, active_only?) do
     do_collect_cells(timeline, from, dir, count, active_only?, [], 0)
   end
@@ -196,7 +194,7 @@ defmodule Zongzi.Timeline.Query do
     end
   end
 
-  # hops 计算：沿 next 方向走，数步数
+  # Hop count: walks toward `next` and counts steps.
   defp count_hops_forward(_timeline, nil, _target, _n), do: :not_found
   defp count_hops_forward(_timeline, target, target, n), do: {:found, n}
 

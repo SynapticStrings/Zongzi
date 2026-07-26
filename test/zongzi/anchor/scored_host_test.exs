@@ -137,7 +137,9 @@ defmodule Zongzi.Anchor.ScoredHostTest do
       {tl, [c]} = build_tl([note(60)])
       int = int_at(c.seq_id, nil, nil)
       {:ok, tl} = Timeline.delete_note(tl, c.seq_id)
-      assert ScoredHost.rebase(int, tl, ctx(), %SHOptions{orphan_direction: :next}) == {:conflict, :no_host}
+
+      assert ScoredHost.rebase(int, tl, ctx(), %SHOptions{orphan_direction: :next}) ==
+               {:conflict, :no_host}
     end
 
     test "allow_relocate: false 时直接报 conflict" do

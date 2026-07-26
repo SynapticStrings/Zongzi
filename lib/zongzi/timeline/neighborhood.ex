@@ -1,15 +1,15 @@
 defmodule Zongzi.Timeline.Neighborhood do
   @moduledoc """
-  Local sequences view 以 focus 为中心
+  A local view of the sequence centered on a focus node.
 
-  List order in `left` / `right` prensents 由近到远
+  The `left` and `right` lists are ordered from nearest to farthest from the focus.
   """
 
   alias Zongzi.Timeline.SeqID
 
   @type status :: :active | :merge_tombstone | :delete_tombstone
 
-  @typedoc "在链表上的格距（依照 Query 的选项确定包含或舍弃墓碑格）"
+  @typedoc "Grid distance on the linked list, including or excluding tombstone cells based on Query options."
   @type hops_from_focus :: non_neg_integer()
 
   @type cell :: %{

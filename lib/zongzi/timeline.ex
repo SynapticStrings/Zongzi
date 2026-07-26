@@ -1,44 +1,44 @@
 defmodule Zongzi.Timeline do
   @moduledoc """
-  The source of truth of the note sequences, only records the relationships between them.
+  The source of truth for note sequences; it only records the relationships between notes.
 
-  Implemented using a doubly linked list.
+  Implemented as a doubly linked list.
 
-  独立于 Note 的生命周期——Note 被 split/merge/drag 后，
-  Timeline 维护的 seq_id 序列始终反映最新的全序关系。
+  It is independent of a Note's lifecycle: after a Note is split, merged, or dragged,
+  the `seq_id` sequence maintained by Timeline always reflects the latest total order.
 
   ## Data Fields
 
-  - `head` / `tail` — 链表首尾指针（nil 表示空链表）
-  - `nodes` — `%{SeqID.t() => {prev :: SeqID.t() | nil, next :: SeqID.t() | nil}}`，双向链表
-  - `seq_map` — seq_id → note_id 的反向查找
-  - `tombstones` — 已删除的 seq_id，保留在链表中以维护邻接稳定性
+  - `head` / `tail` — head and tail pointers of the linked list (`nil` means the list is empty)
+  - `nodes` — `%{SeqID.t() => {prev :: SeqID.t() | nil, next :: SeqID.t() | nil}}`, the doubly linked list
+  - `seq_map` — reverse lookup from `seq_id` to `note_id`
+  - `tombstones` — deleted `seq_id`s that remain in the linked list to preserve adjacency stability
 
-  ## Record Score Update
+  ## Recording Score Updates
 
-  For single note:
+  For a single note:
 
-  - 在末尾添加音符
-  - 在序列的特定位置添加音符（基于目前存在的音符序列的位置）
-  - 切开/合并特定音符
-  - 可能需要变更音符排序的拖拽音符
-  - Delete note
+  - Append a note at the end
+  - Insert a note at a specific position in the sequence (based on the current note positions)
+  - Split or merge a specific note
+  - Drag a note, which may change its order
+  - Delete a note
 
   For batch operations:
 
-  - Append notes one time
-  - 批量在某音符前/后插入一堆音符
+  - Append multiple notes at once
+  - Insert a batch of notes before or after a target note
   - Delete several notes
 
   ## Query Primitives
 
   See `Zongzi.Timeline.Query`.
 
-  ## Caller Related
+  ## Caller Responsibilities
 
-  Timeline not contain Note.
+  Timeline does not contain Note structs.
 
-  写操作后 Caller 侧 note 快照（notes_by_seq）的同步需要单独实现。
+  The caller must separately synchronize its note snapshots (for example, `notes_by_seq`) after write operations.
   """
 
   alias Zongzi.{Util.ID, Score.Note}
@@ -77,17 +77,17 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
-  Rebuild Timeline within serialized arguments.
+  Rebuilds a Timeline from serialized arguments.
 
-  `note_order` → 链表，O(n)。
+  `note_order` → linked list, O(n).
 
   ## Attributes
 
     * `track_id` - Required
-    * `note_order` - `[SeqID.t()]`，有序列表（含墓碑）
-    * `seq_map` — 可选，默认 `%{}`
-    * `tombstones` — `[SeqID.t()]`，可选，默认 `[]`
-    * `next_seq` — 可选，默认 `max(note_order) + 1`
+    * `note_order` - `[SeqID.t()]`, ordered list (may include tombstones)
+    * `seq_map` — optional, defaults to `%{}`
+    * `tombstones` - `[SeqID.t()]`, optional, defaults to `[]`
+    * `next_seq` — optional, defaults to `max(note_order) + 1`
 
   ## Examples
 
@@ -129,7 +129,7 @@ defmodule Zongzi.Timeline do
   defp default_next([]), do: 1
   defp default_next(order), do: Enum.max(order) + 1
 
-  @doc "返回完整 seq_id 列表（含墓碑）。"
+  @doc "Returns the full list of `seq_id`s (including tombstones)."
   @spec to_list(t()) :: [SeqID.t()]
   def to_list(%__MODULE__{head: nil}), do: []
 
@@ -137,7 +137,7 @@ defmodule Zongzi.Timeline do
     do_to_list(nodes, head, [])
   end
 
-  # 递归遍历所有节点将下一个添加到列表
+  # Recursively traverses all nodes and appends the next one to the list.
   defp do_to_list(_nodes, nil, acc), do: Enum.reverse(acc)
 
   defp do_to_list(nodes, seq, acc) do
@@ -145,16 +145,16 @@ defmodule Zongzi.Timeline do
     do_to_list(nodes, nxt, [seq | acc])
   end
 
-  @doc "给定 seq_id 是否在链表中。"
+  @doc "Returns whether the given `seq_id` is in the linked list."
   @spec has_node?(t(), SeqID.t()) :: boolean()
   def has_node?(%__MODULE__{nodes: nodes}, seq_id), do: Map.has_key?(nodes, seq_id)
 
-  @doc "获得给定 SeqID 的 NoteID 。"
+  @doc "Returns the `NoteID` for the given `SeqID`."
   @spec note_id_for(t(), SeqID.t()) :: {:ok, ID.t(Note.t())} | :error
   def note_id_for(%__MODULE__{seq_map: seq_map}, seq_id), do: Map.fetch(seq_map, seq_id)
 
   @doc """
-  基于 Timeline 自持的计数器生成新 SeqID。
+  Generates a new `SeqID` from the Timeline's internal counter.
 
   ## Examples
 
@@ -171,9 +171,9 @@ defmodule Zongzi.Timeline do
   @doc "Validate Timeline."
   defdelegate validate(timeline), to: Validator
 
-  # ---- CRUD(Single Note) ----
+  # ---- CRUD (single note) ----
 
-  @doc "将音符追加到 Timeline 末尾。"
+  @doc "Appends a note to the end of the Timeline."
   @spec insert_note(t(), Note.t()) :: {:ok, t(), Note.t()} | {:error, term()}
   def insert_note(%__MODULE__{} = timeline, %Note{} = note) do
     with {:ok, timeline, note, seq_id} <- update_timeline(timeline, note) do
@@ -181,7 +181,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  @doc "在 target_seq 之前插入音符。"
+  @doc "Inserts a note before `target_seq`."
   @spec insert_note_before(t(), Note.t(), SeqID.t()) :: {:ok, t(), Note.t()} | {:error, term()}
   def insert_note_before(%__MODULE__{} = timeline, %Note{} = note, target_seq) do
     with :ok <- assert_has_node(timeline, target_seq),
@@ -190,7 +190,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  @doc "在 target_seq 之后插入音符。"
+  @doc "Inserts a note after `target_seq`."
   @spec insert_note_after(t(), Note.t(), SeqID.t()) :: {:ok, t(), Note.t()} | {:error, term()}
   def insert_note_after(%__MODULE__{} = timeline, %Note{} = note, target_seq) do
     with :ok <- assert_has_node(timeline, target_seq),
@@ -199,7 +199,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  # Ensure conuter monotonically increasing fowever
+  # Ensures the counter keeps increasing monotonically.
   defp update_timeline(%__MODULE__{} = timeline, %Note{} = note) do
     cond do
       is_nil(note.seq_id) ->
@@ -223,10 +223,10 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
-  在 `split_tick` 处切开音符，返回前后两个 Note。
+  Splits a note at `split_tick`, returning the two resulting notes.
 
-  后半音符自动分配新 seq_id 并 splice 到原音符后。
-  `attrs` 可选，透传给 `Note.split/4`（如给后半音符不同的 lyric）。
+  The second half is assigned a new `seq_id` and spliced after the original note.
+  `attrs` is optional and forwarded to `Note.split/4` (for example, to give the second half a different lyric).
   """
   @spec split_note(t(), Note.t(), non_neg_integer(), ID.t(Note.t()), map() | keyword()) ::
           {:ok, t(), Note.t(), Note.t()} | {:error, term()}
@@ -255,7 +255,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  @doc "拖拽 seq 到 target_seq 的 before/after 位置。"
+  @doc "Moves `seq_id` to the position before or after `target_seq_id`."
   @spec move_note(t(), selected_seq_id :: SeqID.t(), target_seq_id :: SeqID.t(), :before | :after) ::
           {:ok, t()} | {:error, term()}
   def move_note(%__MODULE__{} = timeline, seq_id, target_seq, where)
@@ -281,9 +281,9 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
-  Merge two notes(timeline level), invoke `Zongzi.Score.Note.merge/4` inside.
+  Merges two notes at the timeline level, invoking `Zongzi.Score.Note.merge/4` internally.
 
-  seq_id_2 变墓碑，seq_id_1 保留并指向 merged_note_id。
+  `seq_id_2` becomes a tombstone, while `seq_id_1` is kept and points to `merged_note_id`.
   """
   @spec merge_notes(t(), Note.t(), Note.t(), ID.t(Note.t())) ::
           {:ok, t(), Note.t()} | {:error, term()}
@@ -308,7 +308,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  @doc "删除 seq_id → 墓碑（保留在链表中以维护邻接稳定性）。"
+  @doc "Deletes a `seq_id` by marking it as a tombstone (kept in the linked list to preserve adjacency stability)."
   @spec delete_note(t(), SeqID.t()) :: {:ok, t()} | {:error, term()}
   def delete_note(%__MODULE__{} = timeline, seq_id) do
     with :ok <- assert_has_node(timeline, seq_id),
@@ -323,9 +323,9 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  # ---- 批量操作以及该用到的 ----
+  # ---- Batch operations ----
 
-  # generate SeqID(batch)
+  # Generates a batch of SeqIDs.
   defp generate_batch(timeline, 0), do: {[], timeline}
 
   defp generate_batch(%__MODULE__{} = timeline, count) do
@@ -334,9 +334,9 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
-  批量 splice：把一组 notes 整体接到 target_seq 之后。O(n) 建子链 + O(1) splice。
+  Batch splice: attaches a group of notes after `target_seq` as a whole. O(n) to build the sub-chain + O(1) splice.
 
-  notes 按传入顺序依次链接，seq_id 自动分配。
+  Notes are linked in the order they are passed in, and `seq_id`s are allocated automatically.
   """
   @spec splice_after(t(), [Note.t()], SeqID.t()) :: {:ok, t(), [Note.t()]} | {:error, term()}
   def splice_after(%__MODULE__{} = timeline, [], _target_seq) do
@@ -385,9 +385,9 @@ defmodule Zongzi.Timeline do
   end
 
   @doc """
-  批量删除 from_seq..to_seq 范围内的所有 seq_id（标记墓碑，不断链）。
+  Batch-deletes all `seq_id`s in the range `from_seq..to_seq` (marks tombstones without breaking the chain).
 
-  from_seq 必须链表中先于 to_seq（或相等）。
+  `from_seq` must precede `to_seq` in the linked list (or be equal to it).
   """
   @spec delete_range(t(), SeqID.t(), SeqID.t()) :: {:ok, t()} | {:error, term()}
   def delete_range(%__MODULE__{} = timeline, from_seq, to_seq) do
@@ -412,15 +412,15 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  # ---- Tombstones Collect ----
+  # ---- Tombstone collection ----
 
   @doc """
-  回收无 intervention 引用的墓碑，将其从链表中移除。
+  Collects tombstones that are no longer referenced by any intervention and removes them from the linked list.
 
-  引用判定走各 intervention 的 `Anchor.Strategy.referenced_seqs/1`
-  （strategy 为 nil 时回退 `NoteTriplet`）。
+  Reference detection uses each intervention's `Anchor.Strategy.referenced_seqs/1`
+  (falling back to `NoteTriplet` when strategy is `nil`).
 
-  extra_refs 是为了使 undo 可用。
+  `extra_refs` is provided to support undo.
   """
   @spec gc(t(), [Zongzi.Intervention.t()], [Zongzi.Intervention.t()]) :: {:ok, t()}
   def gc(%__MODULE__{} = timeline, interventions, extra_refs \\ []) do
@@ -451,9 +451,8 @@ defmodule Zongzi.Timeline do
   end
 
   # ---- Enumerable primitives for Query ----
-  # 和 Enum 协议适配有什么区别？
 
-  @doc "获得给定时间线下某 SeqID 的下一个 SeqID 。"
+  @doc "Returns the next `SeqID` after the given one on this timeline."
   @spec node_next(t(), SeqID.t()) :: SeqID.t() | nil
   def node_next(%__MODULE__{nodes: nodes}, seq_id) do
     case Map.fetch(nodes, seq_id) do
@@ -462,7 +461,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  @doc "获得给定时间线下某 SeqID 的上一个 SeqID 。"
+  @doc "Returns the previous `SeqID` before the given one on this timeline."
   @spec node_prev(t(), SeqID.t()) :: SeqID.t() | nil
   def node_prev(%__MODULE__{nodes: nodes}, seq_id) do
     case Map.fetch(nodes, seq_id) do
@@ -471,7 +470,7 @@ defmodule Zongzi.Timeline do
     end
   end
 
-  # ---- helpers ----
+  # ---- Helpers ----
 
   defp unlink(%__MODULE__{} = timeline, op_fn) do
     {hd, tl, nodes} = op_fn.({timeline.head, timeline.tail, timeline.nodes})
@@ -490,9 +489,11 @@ end
 
 defimpl Enumerable, for: Zongzi.Timeline do
   def count(%Zongzi.Timeline{seq_map: seq_map, tombstones: tombstones}) do
-    live = Enum.reduce(tombstones, map_size(seq_map), fn sid, acc ->
-      if Map.has_key?(seq_map, sid), do: acc - 1, else: acc
-    end)
+    live =
+      Enum.reduce(tombstones, map_size(seq_map), fn sid, acc ->
+        if Map.has_key?(seq_map, sid), do: acc - 1, else: acc
+      end)
+
     {:ok, live}
   end
 
@@ -502,6 +503,7 @@ defimpl Enumerable, for: Zongzi.Timeline do
 
   def reduce(%Zongzi.Timeline{head: nil}, {:cont, acc}, _fun), do: {:done, acc}
   def reduce(%Zongzi.Timeline{head: nil}, {:halt, acc}, _fun), do: {:halted, acc}
+
   def reduce(%Zongzi.Timeline{head: nil}, {:suspend, acc}, _fun),
     do: {:suspended, acc, &reduce_done/1}
 
@@ -511,6 +513,7 @@ defimpl Enumerable, for: Zongzi.Timeline do
 
   defp do_reduce(_nodes, nil, _ts, {:cont, acc}, _fun), do: {:done, acc}
   defp do_reduce(_nodes, nil, _ts, {:halt, acc}, _fun), do: {:halted, acc}
+
   defp do_reduce(_nodes, nil, _ts, {:suspend, acc}, _fun),
     do: {:suspended, acc, &reduce_done/1}
 

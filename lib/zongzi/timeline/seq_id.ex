@@ -2,24 +2,29 @@ defmodule Zongzi.Timeline.SeqID do
   @moduledoc """
   A module used only for recording IDs of the relationships between note sequences.
 
-  设计借鉴 Sequence CRDT 的 position identifier（RGA 系）：
+  Inspired by Sequence CRDT position identifiers, with the following properties:
 
-  - **永不改变、永不重用**：即使所属 Note 被 split/merge/drag，SeqID 也不变
-  - **单调递增**：保证 Timeline 上的全序
-  - **不编码后代关系**：split 产生的子 Note 用新 SeqID，父子关系由上层（Timeline）维护
+  - Never changes and never reused since create, even if the associated note is
+    split, merged, or dragged, the `SeqID` remains the same.
+  - Guarantees a total order(monotonically increasing) on the Timeline.
+  - No descendant relationships. Child notes created by split receive new `SeqID`s;
+    parent-child relationships are maintained by the upper layer (`Timeline`).
 
-  > **注意**：
-  > 其和用户可见的注入 `"Note_abc123"` 的 `Note.id` 是不同的。`SeqID` 的生命周期更长，
-  > 当其所属的 Note 被删除后，它的 `Note.id` 被回收/替换，但 `SeqID` 变成墓碑继续留在 Timeline 上，
-  > 锚在其上的 Intervention 不会因为 ID 回收而失效。
+  > **Note**
   >
-  > 此外，SeqID 只是稳定身份和分配顺序，在乐谱的顺序只能由 Timeline 链表决定。
+  > This is different from the user-visible `Note.id` such as `"Note_abc123"`.
+  > A `SeqID` has a longer lifecycle: after its note is deleted, the `Note.id`
+  > may be recycled/replaced, but the `SeqID` becomes a tombstone and stays on the Timeline,
+  > so interventions anchored to it remain valid.
+  >
+  > In addition, a `SeqID` only provides stable identity and allocation order;
+  > the actual order in the score is determined by the Timeline linked list.
 
   ## Usage
 
-  - Identify for nodes in `Zongzi.Timeline`
-  - Intervention anchor 的锚定目标
-  - Tombstone for notes were deleted
+  - Identifier for nodes in `Zongzi.Timeline`
+  - Anchor target for intervention anchors
+  - Tombstone for deleted notes
   """
 
   @typedoc "SeqID is a monotonically increasing positive integer."
