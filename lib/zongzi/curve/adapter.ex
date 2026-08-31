@@ -47,11 +47,10 @@ defmodule Zongzi.Curve.Adapter do
   # Replaceable with a NIF later.
 
   defmacro __using__(opts) do
-    # Aligns with Zongzi.Util.Object conventions.
     keys = Keyword.fetch!(opts, :keys)
 
     quote do
-      use Zongzi.Util.Object, keys: unquote(keys)
+      defstruct unquote(keys)
       @behaviour Zongzi.Curve.Adapter
       alias Zongzi.Curve.ControlPoint
     end

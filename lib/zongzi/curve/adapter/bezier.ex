@@ -2,8 +2,8 @@ defmodule Zongzi.Curve.Adapter.Bezier do
   @moduledoc """
   Cubic Bezier curve adapter.
 
-  Each `ControlPoint` may carry optional `handle_left` / `handle_right`
-  fields which are relative offsets from the anchor (e.g. `%{tick: 50, value: 0.2}`).
+  Each `ControlPoint` may carry optional `handle_left` / `handle_right` in `:extra` field
+  which are relative offsets from the anchor (e.g. `%{tick: 50, value: 0.2}`).
   When `nil`, the 1/3 rule auto-computes a horizontal handle.
 
   Rasterization uses binary bisection on the parameter `t` (40 iterations) to invert
@@ -15,6 +15,14 @@ defmodule Zongzi.Curve.Adapter.Bezier do
   @type t :: %__MODULE__{points: [ControlPoint.t()]}
 
   use Zongzi.Curve.Adapter, keys: [points: []]
+
+  # ---- A helper to build control points for Bezire ----
+
+  def build(%ControlPoint{} = point, handle_left \\ nil, handle_right \\ nil) do
+    ControlPoint.put_extra(point, %{handle_left: handle_left, handle_right: handle_right})
+  end
+
+  # ---- Basic ----
 
   @impl Zongzi.Curve.Adapter
   def control_points(%__MODULE__{points: pts}), do: pts
@@ -73,8 +81,8 @@ defmodule Zongzi.Curve.Adapter.Bezier do
   defp resolve_handle(pt, side, default_tick) do
     h =
       case side do
-        :right -> pt.handle_right
-        :left -> pt.handle_left
+        :right -> ControlPoint.get_extra(pt, :handle_right)
+        :left -> ControlPoint.get_extra(pt, :handle_left)
       end
 
     case h do

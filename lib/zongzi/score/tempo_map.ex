@@ -3,9 +3,11 @@ defmodule Zongzi.Score.TempoMap do
   Compiled tempo map from tempo change events.
 
   Delegates to `RecordMap` for compilation and tick-based binary search.
+  The compiled value carries its `tpqn`, so query functions take no
+  resolution argument — compile-time and query-time can never disagree.
   """
 
-  alias Zongzi.{Score.Tempo, Score.Tick, Score.RecordMap, Score.Record}
+  alias Zongzi.{Score.Record, Score.RecordMap, Score.Tempo, Score.Tick}
   import Tick
 
   @type compiled_event :: %{
@@ -14,7 +16,9 @@ defmodule Zongzi.Score.TempoMap do
           start_sec: Tempo.physical_time(),
           strategy: Tempo.Segment.segment()
         }
-  @type t :: tuple()
+  @type t :: %__MODULE__{segments: tuple(), tpqn: pos_integer()}
+
+  defstruct [:segments, :tpqn]
 
   @spec compile(Tempo.tempo_events(), keyword()) :: {:ok, t()} | {:error, term()}
   def compile(events, opts \\ [])
@@ -29,23 +33,11 @@ defmodule Zongzi.Score.TempoMap do
     tpqn = Keyword.get(opts, :tpqn, 480)
     record_events = {tempo_events, record_end_from_tick(last_tick)}
 
-    reducer = fn start_tick, end_pos, event, current_sec ->
-      end_tick = tick_end_from_record(end_pos)
-
-      with {:ok, strategy} <-
-             Tempo.build_segment_from_event(event.module, start_tick, end_tick, event.context) do
-        duration = Tempo.duration_sec(strategy, tpqn)
-        next_sec = if duration == :infinity, do: current_sec, else: current_sec + duration
-
-        {:ok,
-         %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
-         next_sec}
-      end
-    end
+    reducer = &build_tempo_segment(&1, &2, &3, &4, tpqn)
 
     case RecordMap.compile(record_events, reducer, 0.0) do
       {:ok, tuple} ->
-        {:ok, tempoize_tuple(tuple)}
+        {:ok, %__MODULE__{segments: tempoize_tuple(tuple), tpqn: tpqn}}
 
       {:error, {:first_record_must_start_at_zero, pos}} ->
         {:error, {:first_tempo_event_must_start_at_zero, pos}}
@@ -61,24 +53,45 @@ defmodule Zongzi.Score.TempoMap do
     end
   end
 
-  def tick_to_sec(compiled_tuple, target_tick, tpqn) when is_numeric_tick(target_tick) do
-    seg = find_by_tick(compiled_tuple, target_tick)
+  defp build_tempo_segment(start_tick, end_pos, event, current_sec, tpqn) do
+    end_tick = tick_end_from_record(end_pos)
+
+    with {:ok, strategy} <-
+           Tempo.build_segment_from_event(event.module, start_tick, end_tick, event.context) do
+      duration = Tempo.duration_sec(strategy, tpqn)
+      next_sec = if duration == :infinity, do: current_sec, else: current_sec + duration
+
+      {:ok,
+       %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
+       next_sec}
+    end
+  end
+
+  @spec tick_to_sec(t(), Tick.numeric_tick()) :: Tempo.physical_time()
+  def tick_to_sec(%__MODULE__{segments: segments, tpqn: tpqn}, target_tick)
+      when is_numeric_tick(target_tick) do
+    seg = find_by_tick(segments, target_tick)
     seg.start_sec + Tempo.tick_to_sec(seg.strategy, target_tick - seg.start_pos, tpqn)
   end
 
-  def sec_to_tick(compiled_tuple, target_sec, tpqn) do
-    seg = find_segment_by_sec(compiled_tuple, target_sec, 0, tuple_size(compiled_tuple) - 1, tpqn)
+  @spec sec_to_tick(t(), Tempo.physical_time()) :: Tick.numeric_tick()
+  def sec_to_tick(%__MODULE__{segments: segments, tpqn: tpqn}, target_sec) do
+    seg = find_segment_by_sec(segments, target_sec, 0, tuple_size(segments) - 1, tpqn)
     offset_sec = target_sec - seg.start_sec
     seg.start_pos + Tempo.sec_to_tick(seg.strategy, offset_sec, tpqn)
   end
 
   @spec slice(t(), Tick.numeric_tick(), Tick.numeric_tick()) :: [compiled_event()]
-  def slice(compiled_tuple, start_tick, end_tick)
+  def slice(_compiled, start_tick, end_tick)
+      when is_numeric_tick(start_tick) and is_numeric_tick(end_tick) and start_tick >= end_tick,
+      do: []
+
+  def slice(%__MODULE__{segments: segments}, start_tick, end_tick)
       when is_numeric_tick(start_tick) and is_numeric_tick(end_tick) do
-    size = tuple_size(compiled_tuple)
+    size = tuple_size(segments)
 
     Enum.reduce_while(0..(size - 1), {:cont, []}, fn i, {:cont, acc} ->
-      seg = elem(compiled_tuple, i)
+      seg = elem(segments, i)
 
       cond do
         is_numeric_tick(seg.start_pos) and seg.start_pos >= end_tick -> {:halt, {:done, acc}}
@@ -90,6 +103,19 @@ defmodule Zongzi.Score.TempoMap do
       {:done, acc} -> Enum.reverse(acc)
       {:cont, acc} -> Enum.reverse(acc)
     end
+  end
+
+  @doc """
+  Returns the elapsed physical time of a tick range — the "selection →
+  duration" query. Zero-width and reversed ranges return `0.0`, mirroring
+  `slice/3`'s empty-range semantics.
+  """
+  @spec duration_sec(t(), Tick.numeric_tick(), Tick.numeric_tick()) :: Tempo.physical_time()
+  def duration_sec(%__MODULE__{} = tm, start_tick, end_tick)
+      when is_numeric_tick(start_tick) and is_numeric_tick(end_tick) do
+    if start_tick >= end_tick,
+      do: 0.0,
+      else: tick_to_sec(tm, end_tick) - tick_to_sec(tm, start_tick)
   end
 
   defp find_by_tick(tuple, target_tick),

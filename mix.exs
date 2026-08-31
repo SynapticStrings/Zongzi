@@ -1,7 +1,7 @@
 defmodule Zongzi.MixProject do
   use Mix.Project
 
-  @version "0.3.0"
+  @version "0.4.0"
   @description "A protocol and BEAM implementation " <>
                  "for preserve user edits across upstream regeneration cycles" <>
                  "in singing synthesis application."
@@ -26,6 +26,7 @@ defmodule Zongzi.MixProject do
 
   defp deps do
     [
+      {:tamale, "~> 0.1"},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false, warn_if_outdated: true}
     ]
   end
@@ -41,91 +42,11 @@ defmodule Zongzi.MixProject do
 
   # ---- Docs ----
 
-  @extras_docs [
-    "docs/en/guide/Overview.md",
-    # Chinese doc
-    "docs/zh/guide/Overview-zh.md",
-    "docs/zh/guide/TheLittleZongzi-zh.md",
-    "docs/zh/guide/CallerDesigning-zh.md"
-  ]
-
-  @modules_groups [
-    Timeline: [
-      Zongzi.Timeline,
-      Zongzi.Timeline.SeqID,
-      Zongzi.Timeline.Query,
-      Zongzi.Timeline.Neighborhood
-    ],
-    Anchor: [
-      Zongzi.Anchor,
-      Zongzi.Anchor.Strategy,
-      Zongzi.Anchor.Context,
-      Zongzi.Anchor.NoteTriplet,
-      Zongzi.Anchor.ScoredHost,
-      Zongzi.Anchor.TripletMatch
-    ],
-    Intervention: [
-      Zongzi.Intervention,
-      Zongzi.Intervention.Declaration
-    ],
-    Score: [
-      Zongzi.Score,
-      Zongzi.Score.Key,
-      Zongzi.Score.Key.Inner,
-      Zongzi.Score.Key.TwelveET,
-      Zongzi.Score.Note,
-      Zongzi.Score.Grid
-    ],
-    "Score Timing": [
-      Zongzi.Score.Tick,
-      Zongzi.Score.Record,
-      Zongzi.Score.RecordMap,
-      Zongzi.Score.Tempo,
-      Zongzi.Score.Tempo.Event,
-      Zongzi.Score.Tempo.Segment,
-      Zongzi.Score.TempoMap,
-      Zongzi.Score.Tempo.Linear,
-      Zongzi.Score.Tempo.Step,
-      Zongzi.Score.TimeSig,
-      Zongzi.Score.TimeSigMap
-    ],
-    Windowing: [
-      Zongzi.Windowing,
-      Zongzi.Windowing.Context,
-      Zongzi.Windowing.Segment,
-      Zongzi.Windowing.Strategy,
-      Zongzi.Windowing.WholeTrack,
-      Zongzi.Windowing.RestSplit3Beats
-    ],
-    Engine: [
-      Zongzi.Engine
-    ],
-    Curve: [
-      Zongzi.Curve,
-      Zongzi.Curve.Adapter,
-      Zongzi.Curve.Chunk,
-      Zongzi.Curve.ControlPoint,
-      Zongzi.Curve.Adapter.Bezier,
-      Zongzi.Curve.Adapter.CatmullRom
-    ],
-    Utilities: [
-      Zongzi.Helpers,
-      Zongzi.Util.ID,
-      Zongzi.Util.Model,
-      Zongzi.Util.Object
-    ]
-  ]
-
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", "README.zh-CN.md", "CHANGELOG.md"] ++ @extras_docs,
+      extras: ["README.md", "README.zh-CN.md", "CHANGELOG.md"],
       before_closing_head_tag: &before_closing_head_tag/1,
-      groups_for_modules: @modules_groups,
-      groups_for_extras: [
-        "English Documents": [~r/docs\/en\/.?/],
-        中文文档: [~r/docs\/zh\/.?/]
-      ],
       skip_undefined_reference_warnings_on: [
         "CHANGELOG.md"
       ]

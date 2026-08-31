@@ -1,4 +1,4 @@
-defmodule Zongzi.Helpers do
+defmodule Zongzi.Util.Helpers do
   @moduledoc "Some helpers."
 
   @doc """
@@ -13,7 +13,7 @@ defmodule Zongzi.Helpers do
 
   ### Examples
 
-      iex> Zongzi.Helpers.normalize_attrs(
+      iex> Zongzi.Util.Helpers.normalize_attrs(
       ...> [name: "初音ミク", platform: {:yamaha, :vocaloid}, extra: "Miku miku~",
       ...> unrelated_context: %{blabla: nil}], [:name, :platform, extra: ""])
       {:ok,
@@ -23,7 +23,7 @@ defmodule Zongzi.Helpers do
         platform: {:yamaha, :vocaloid}
       }}
 
-      iex> Zongzi.Helpers.normalize_attrs(%{foo: "a"}, 1)
+      iex> Zongzi.Util.Helpers.normalize_attrs(%{foo: "a"}, 1)
       {:error, {:invalid_fields, 1}}
   """
   @spec normalize_attrs(any(), any()) :: {:ok, map()} | {:error, term()}
@@ -39,6 +39,55 @@ defmodule Zongzi.Helpers do
             do: {normalized_key, v}
 
       {:ok, result}
+    end
+  end
+
+  @doc """
+  Normalize and ensures all attributes keys are declared in `fields`.
+
+  Returns `{:ok, normalized_result}` when every key in `attrs` is allowed;
+  otherwise returns `{:error, {:extra_attrs, extra_keys}}`.
+
+  Accepts the same `attrs` and `fields` formats as `normalize_attrs/2`.
+
+  ### Examples
+
+      iex> Zongzi.Util.Helpers.strictly_normalize_attrs(
+      ...> [name: "初音ミク", platform: {:yamaha, :vocaloid}], [:name, :platform, extra: ""])
+      {:ok,
+      %{
+        name: "初音ミク",
+        platform: {:yamaha, :vocaloid}
+      }}
+
+      iex> Zongzi.Util.Helpers.strictly_normalize_attrs(
+      ...> [name: "Miku", unexpected: "x"], [:name])
+      {:error, {:extra_attrs, [:unexpected]}}
+
+      iex> Zongzi.Util.Helpers.strictly_normalize_attrs(%{foo: "a"}, 1)
+      {:error, {:invalid_fields, 1}}
+  """
+  @spec strictly_normalize_attrs(any(), any()) :: {:ok, map()} | {:error, term()}
+  def strictly_normalize_attrs(attrs, fields) do
+    with {:ok, allowed_set} <- build_allowed_set(fields),
+         {:ok, pairs} <- to_pairs(attrs) do
+      {extras, normalized} = Enum.reduce(pairs, {[], %{}}, &add_pair(&1, &2, allowed_set))
+
+      if extras == [] do
+        {:ok, normalized}
+      else
+        {:error, {:extra_attrs, Enum.reverse(extras)}}
+      end
+    end
+  end
+
+  defp add_pair({k, v}, {extras, acc}, allowed_set) do
+    normalized_key = normalize_key(k)
+
+    if is_nil(normalized_key) or normalized_key not in allowed_set do
+      {[k | extras], acc}
+    else
+      {extras, Map.put(acc, normalized_key, v)}
     end
   end
 
@@ -78,11 +127,9 @@ defmodule Zongzi.Helpers do
   defp normalize_key(k) when is_atom(k), do: k
 
   defp normalize_key(k) when is_binary(k) do
-    try do
-      String.to_existing_atom(k)
-    rescue
-      ArgumentError -> nil
-    end
+    String.to_existing_atom(k)
+  rescue
+    ArgumentError -> nil
   end
 
   defp normalize_key(_), do: nil

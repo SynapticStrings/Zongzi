@@ -2,7 +2,7 @@ defmodule Zongzi.Score.Tempo do
   @moduledoc """
   Entry point for duration utilities.
   """
-  alias Zongzi.Score.{Tick, Tempo}
+  alias Zongzi.Score.{Tempo, Tick}
 
   # For guard macros
   import Tick
@@ -151,12 +151,6 @@ defmodule Zongzi.Score.Tempo do
       do: (be - bs) / (et - st)
   end
 
-  # defmodule Curve, do: nil
-  # Stub — downstream apps should implement their own
-  # (e.g. via NIF to integrate as small step/linear segments).
-  # Do not use Zongzi's built-in Curve module here —
-  # it depends on Zongzi's own timeline mechanism.
-
   # ---- Utility functions ----
 
   @spec build_segment_from_event(module(), Tick.t(), Tick.t(), any()) ::
@@ -180,8 +174,33 @@ defmodule Zongzi.Score.Tempo do
   def duration_sec(segment, tpqn), do: impl(segment).duration_sec(segment, tpqn)
 
   @spec sec_to_tick(Segment.segment(), physical_time(), pos_integer()) ::
-          Segment.duration()
+          Tick.numeric_tick()
   def sec_to_tick(segment, sec, tpqn), do: impl(segment).sec_to_tick(segment, sec, tpqn)
+
+  @doc """
+  Normalize a bpm value into exact milli-bpm integer storage (`120.5` → `120_500`).
+
+  This is the adapter-layer rationalization point (design doc §4/§6): bpm
+  enters as a domain number and is stored as an exact integer, so tempo
+  elements stay digestable (`Tamale.Digest` rejects floats) and no float
+  dust crosses the kernel. Accepts positive integers, finite floats, and
+  `{num, den}` rationals. The input is **bpm**, not milli-bpm; the ×1000
+  rounding is the single defined rounding point.
+  """
+  @spec cast_bpm(term()) :: {:ok, pos_integer()} | {:error, {:invalid_bpm, term()}}
+  def cast_bpm(bpm) when is_integer(bpm) and bpm > 0, do: {:ok, bpm * 1000}
+
+  def cast_bpm(bpm) when is_float(bpm) and bpm > 0 do
+    milli = round(bpm * 1000)
+    if milli > 0, do: {:ok, milli}, else: {:error, {:invalid_bpm, bpm}}
+  end
+
+  def cast_bpm({num, den}) when is_integer(num) and is_integer(den) and num > 0 and den > 0 do
+    milli = round(num * 1000 / den)
+    if milli > 0, do: {:ok, milli}, else: {:error, {:invalid_bpm, {num, den}}}
+  end
+
+  def cast_bpm(other), do: {:error, {:invalid_bpm, other}}
 
   defp impl(%module{}), do: module
   defp impl(module) when is_atom(module), do: module
