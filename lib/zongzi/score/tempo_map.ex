@@ -14,13 +14,13 @@ defmodule Zongzi.Score.TempoMap do
           start_pos: Tick.numeric_tick(),
           end_pos: Tick.t(),
           start_sec: Tempo.physical_time(),
-          strategy: Tempo.Segment.segment()
+          segment: Tempo.segment()
         }
   @type t :: %__MODULE__{segments: tuple(), tpqn: pos_integer()}
 
   defstruct [:segments, :tpqn]
 
-  @spec compile(Tempo.tempo_events(), keyword()) :: {:ok, t()} | {:error, term()}
+  @spec compile(Tempo.events(), keyword()) :: {:ok, t()} | {:error, term()}
   def compile(events, opts \\ [])
 
   def compile([], _opts), do: {:error, :empty_tempo_events}
@@ -56,13 +56,12 @@ defmodule Zongzi.Score.TempoMap do
   defp build_tempo_segment(start_tick, end_pos, event, current_sec, tpqn) do
     end_tick = tick_end_from_record(end_pos)
 
-    with {:ok, strategy} <-
-           Tempo.build_segment_from_event(event.module, start_tick, end_tick, event.context) do
-      duration = Tempo.duration_sec(strategy, tpqn)
+    with {:ok, segment} <- Tempo.build_segment(start_tick, end_tick, event) do
+      duration = Tempo.duration_sec(segment, tpqn)
       next_sec = if duration == :infinity, do: current_sec, else: current_sec + duration
 
       {:ok,
-       %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
+       %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, segment: segment},
        next_sec}
     end
   end
@@ -71,14 +70,14 @@ defmodule Zongzi.Score.TempoMap do
   def tick_to_sec(%__MODULE__{segments: segments, tpqn: tpqn}, target_tick)
       when is_numeric_tick(target_tick) do
     seg = find_by_tick(segments, target_tick)
-    seg.start_sec + Tempo.tick_to_sec(seg.strategy, target_tick - seg.start_pos, tpqn)
+    seg.start_sec + Tempo.tick_to_sec(seg.segment, target_tick - seg.start_pos, tpqn)
   end
 
   @spec sec_to_tick(t(), Tempo.physical_time()) :: Tick.numeric_tick()
   def sec_to_tick(%__MODULE__{segments: segments, tpqn: tpqn}, target_sec) do
     seg = find_segment_by_sec(segments, target_sec, 0, tuple_size(segments) - 1, tpqn)
     offset_sec = target_sec - seg.start_sec
-    seg.start_pos + Tempo.sec_to_tick(seg.strategy, offset_sec, tpqn)
+    seg.start_pos + Tempo.sec_to_tick(seg.segment, offset_sec, tpqn)
   end
 
   @spec slice(t(), Tick.numeric_tick(), Tick.numeric_tick()) :: [compiled_event()]
@@ -142,7 +141,7 @@ defmodule Zongzi.Score.TempoMap do
   defp find_segment_by_sec(tuple, target_sec, low, high, tpqn) when low <= high do
     mid = div(low + high, 2)
     seg = elem(tuple, mid)
-    duration = Tempo.duration_sec(seg.strategy, tpqn)
+    duration = Tempo.duration_sec(seg.segment, tpqn)
 
     cond do
       target_sec < seg.start_sec ->

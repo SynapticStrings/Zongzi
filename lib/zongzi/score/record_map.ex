@@ -15,9 +15,9 @@ defmodule Zongzi.Score.RecordMap do
       # TempoMap's compile
       reducer = fn start_pos, end_pos, event, current_sec ->
         end_tick = if end_pos == Record.open_end(), do: Tick.get_dynamic_tick(), else: end_pos
-        with {:ok, strategy} <- Tempo.build_segment_from_event(event.module, start_tick, end_tick, event.context) do
-          duration = Tempo.duration_sec(strategy, tpqn)
-          {:ok, %{start_pos: start_pos, end_pos: end_tick, start_sec: current_sec, strategy: strategy},
+        with {:ok, segment} <- Tempo.build_segment(start_pos, end_tick, event) do
+          duration = Tempo.duration_sec(segment, tpqn)
+          {:ok, %{start_pos: start_pos, end_pos: end_tick, start_sec: current_sec, segment: segment},
            current_sec + duration}
         end
       end
