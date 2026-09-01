@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.TempoMap do
+defmodule Zongzi.Timeline.TempoMap do
   @moduledoc """
   Compiled tempo map from tempo change events.
 
@@ -7,7 +7,7 @@ defmodule Zongzi.Score.TempoMap do
   resolution argument — compile-time and query-time can never disagree.
   """
 
-  alias Zongzi.{Score.Record, Score.RecordMap, Score.Tempo, Score.Tick}
+  alias Zongzi.Timeline.{Record, RecordMap, Tempo, Tick}
   import Tick
 
   @type compiled_event :: %{

@@ -1,7 +1,7 @@
-defmodule Zongzi.Score.TempoTest do
+defmodule Zongzi.Timeline.TempoTest do
   use ExUnit.Case, async: true
 
-  alias Zongzi.Score.{Tempo, TempoMap}
+  alias Zongzi.Timeline.{Tempo, TempoMap}
 
   describe "cast_bpm/1" do
     test "accepts integer bpm" do

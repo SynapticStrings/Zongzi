@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Tempo do
+defmodule Zongzi.Timeline.Tempo do
   @moduledoc """
   Tempo conversion utilities.
 
@@ -7,7 +7,7 @@ defmodule Zongzi.Score.Tempo do
   wrapper to dispatch on.
   """
 
-  alias Zongzi.Score.Tick
+  alias Zongzi.Timeline.Tick
   import Tick
 
   @typedoc "Physical time in seconds."

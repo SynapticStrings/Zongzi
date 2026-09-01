@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Tick do
+defmodule Zongzi.Timeline.Tick do
   @moduledoc "Tick is the time unit for the SVS editor."
 
   @type numeric_tick :: non_neg_integer()

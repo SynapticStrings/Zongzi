@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.RecordMap do
+defmodule Zongzi.Timeline.RecordMap do
   @moduledoc """
   Generic Record compiler and binary search engine.
 
@@ -25,7 +25,7 @@ defmodule Zongzi.Score.RecordMap do
       RecordMap.compile(tempo_events, reducer, 0.0)
   """
 
-  alias Zongzi.Score.Record
+  alias Zongzi.Timeline.Record
 
   @typedoc """
   A compiled event.

@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.TimeSigMap do
+defmodule Zongzi.Timeline.TimeSigMap do
   @moduledoc """
   Compiled time signature map from time signature change events.
 
@@ -7,7 +7,7 @@ defmodule Zongzi.Score.TimeSigMap do
   resolution argument — compile-time and query-time can never disagree.
   """
 
-  alias Zongzi.Score.{Record, RecordMap, Tick, TimeSig}
+  alias Zongzi.Timeline.{Record, RecordMap, Tick, TimeSig}
   import Tick
 
   @type compiled_event :: %{

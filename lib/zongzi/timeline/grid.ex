@@ -1,11 +1,11 @@
-defmodule Zongzi.Score.Grid do
+defmodule Zongzi.Timeline.Grid do
   @moduledoc """
   Timeline grid and quantization utilities. Snaps a free tick to the nearest grid line.
 
   This module is illustrative — grid logic typically belongs to the editor / UI layer.
   """
 
-  alias Zongzi.Score.Tick
+  alias Zongzi.Timeline.Tick
 
   @type grid_type ::
           :quarter

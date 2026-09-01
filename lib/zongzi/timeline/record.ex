@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Record do
+defmodule Zongzi.Timeline.Record do
   @moduledoc """
   General record abstraction based on tick/bar.
 
@@ -8,7 +8,7 @@ defmodule Zongzi.Score.Record do
   - Records are compiled by `RecordMap` into interval tuples for binary search
   """
 
-  alias Zongzi.Score.Tick
+  alias Zongzi.Timeline.Tick
 
   @typedoc """
   A record's position, a non-negative integer starting from 0.

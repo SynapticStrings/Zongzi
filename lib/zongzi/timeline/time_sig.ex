@@ -1,7 +1,7 @@
-defmodule Zongzi.Score.TimeSig do
+defmodule Zongzi.Timeline.TimeSig do
   @moduledoc "Domain model for time signature."
 
-  alias Zongzi.Score.Record
+  alias Zongzi.Timeline.Record
 
   @type tpqn :: pos_integer()
 
