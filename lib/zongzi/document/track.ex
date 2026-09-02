@@ -75,14 +75,10 @@ defmodule Zongzi.Document.Track do
     end
   end
 
-  defp validate_insert(:vocal, _element, span, spans) do
-    case Enum.find(spans, fn {_id, other} -> overlap?(span, other) end) do
-      nil -> :ok
-      {collided_id, _} -> {:error, {:vocal_overlap_rejected, span, collided_id}}
-    end
-  end
-
+  defp validate_insert(:vocal, _element, span, spans), do: valid_no_overlap(:vocal, span, spans)
   defp validate_insert(:audio, _element, _span, _spans), do: :ok
+
+  # -- 删除 --
 
   def delete(%__MODULE__{space: space} = track, id) do
     with {:ok, space} <- Tamale.Space.apply_op(space, %Tamale.Op.Delete{id: id}) do
@@ -96,6 +92,58 @@ defmodule Zongzi.Document.Track do
     end
   end
 
+  # -- 拖拽元素 --
+
+  # def drag(track, id, new_span)
+  # 约束 I ： span 长度不变
+  # 约束 II （仅用于 :vocal）： 不和其他元素重叠
+  @spec drag(t(), Tamale.id(), span()) :: {:ok, t()} | {:error, term()}
+  def drag(%__MODULE__{space: space} = track, id, new_span) do
+    spans_except_self = Map.delete(track.spans, id)
+
+    with {:ok, old_span} <- fetch_span(track.spans, id),
+         :ok <- validate_span(new_span),
+         :ok <- span_stable(old_span, new_span),
+         :ok <- valid_no_overlap(track.type, new_span, spans_except_self),
+         {:ok, space} <-
+           Tamale.Space.apply_op(space, %Tamale.Op.Retime{
+             id: id,
+             old_span: old_span,
+             new_span: new_span
+           }) do
+      {:ok, %{track | space: space, spans: Map.put(spans_except_self, id, new_span)}}
+    end
+  end
+
+  defp fetch_span(spans, id) do
+    case Map.fetch(spans, id) do
+      {:ok, span} -> {:ok, span}
+      :error -> {:error, {:unknown_id, id}}
+    end
+  end
+
+  defp span_stable({old_start, old_stop}, {new_start, new_stop}) do
+    if new_stop - new_start == old_stop - old_start,
+      do: :ok,
+      else: {:error, {:drag_length_changed, {new_start, new_stop}}}
+  end
+
+  # -- 改边 --
+
+  # def trim(track, id, new_span, anchor)
+  # 约束（和 drag 不一样的是），`:anchor` 的那一边不变
+  # 不重叠
+
+  # -- 切割 --
+
+  # def split(track, id, at, new_id)
+
+  # -- 合并 --
+
+  def merge(%__MODULE__{type: :audio}, ids), do: {:error, {:audio_merge_unsupported, ids}}
+
+  # vocal 轨道则 %Op.Merge{ids, into: hd(ids)}
+
   # ---- 检查 ----
 
   @spec validate_span(any()) :: :ok | {:error, term()}
@@ -104,6 +152,15 @@ defmodule Zongzi.Document.Track do
       do: :ok
 
   def validate_span(bad), do: {:error, {:invalid_span, bad}}
+
+  defp valid_no_overlap(:vocal, span, spans) do
+    case Enum.find(spans, fn {_id, other} -> overlap?(span, other) end) do
+      nil -> :ok
+      {collided_id, _} -> {:error, {:vocal_overlap_rejected, span, collided_id}}
+    end
+  end
+
+  defp valid_no_overlap(_, _span, _spans), do: :ok
 
   # ---- Helpers ----
   # -- 通用 --
