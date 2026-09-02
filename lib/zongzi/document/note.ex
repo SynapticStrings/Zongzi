@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Note do
+defmodule Zongzi.Document.Note do
   @moduledoc """
   Domain models and structures related to musical notes.
 
@@ -7,7 +7,7 @@ defmodule Zongzi.Score.Note do
   track's spans table, which remains the single timing authority across
   transport — there is no snapshot to drift out of sync.
   """
-  alias Zongzi.{Score.Key, Util.ID}
+  alias Zongzi.{Document.Key, Util.ID}
 
   import Zongzi.Util.Helpers, only: [normalize_attrs: 2, strictly_normalize_attrs: 2]
 
@@ -45,7 +45,7 @@ defmodule Zongzi.Score.Note do
   Cast a raw element map into a Note ("Map → Note").
 
   `attrs` recognises `:pitch` (a number, cast to `Key.TwelveET`, or an
-  existing `Score.Key` struct), `:lyric` and `:annotation`; every other
+  existing `Document.Key` struct), `:lyric` and `:annotation`; every other
   key is carried in `metadata` with stringified keys.
 
   Timing is *not* accepted here: the span is recorded in the track's spans
@@ -75,7 +75,7 @@ defmodule Zongzi.Score.Note do
 
   # Key-system note (settled 2026-08): the numeric cast is hardwired to
   # TwelveET, and the struct clause passes ANY struct through unchecked —
-  # both deliberate placeholders until a second `Zongzi.Score.Key`
+  # both deliberate placeholders until a second `Zongzi.Document.Key`
   # implementation lands. Revisit then rather than building on the current
   # shape (the Key protocol itself may change with the new arrival):
   # tighten the passthrough to Key.Inner-implementing structs, and take
@@ -95,7 +95,7 @@ defmodule Zongzi.Score.Note do
   def to_canonical(%__MODULE__{} = note) do
     note
     |> Map.from_struct()
-    # key is some *struct* implements `Zongzi.Score.Key` or nil(e.g. Rap).
+    # key is some *struct* implements `Zongzi.Document.Key` or nil(e.g. Rap).
     |> Map.update!(:key, fn
       nil -> nil
       %_{} = key -> Map.from_struct(key)

@@ -5,7 +5,7 @@ defmodule Zongzi do
 
   ## Components
 
-  - Stage Data (`Zongzi.Score`)
+  - Stage Data (`Zongzi.Document`)
     - Pitch system, time system (ticks and physical time), note structure.
   - Note Timeline (`Zongzi.Timeline`)
     - Authoritative note sequence (doubly-linked list + SeqID + tombstones).

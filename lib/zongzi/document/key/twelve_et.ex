@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Key.TwelveET do
+defmodule Zongzi.Document.Key.TwelveET do
   @moduledoc """
   12-tone equal temperament pitch adapter.
 
@@ -6,7 +6,7 @@ defmodule Zongzi.Score.Key.TwelveET do
   returns a float.
   """
 
-  use Zongzi.Score.Key
+  use Zongzi.Document.Key
 
   defstruct [:midi]
 

@@ -1,4 +1,4 @@
-defmodule Zongzi.Score.Key do
+defmodule Zongzi.Document.Key do
   @moduledoc """
   Domain model for pitch.
 
@@ -67,8 +67,8 @@ defmodule Zongzi.Score.Key do
 
   defmacro __using__(_opts) do
     quote do
-      @behaviour Zongzi.Score.Key
-      alias Zongzi.Score.Key.Inner
+      @behaviour Zongzi.Document.Key
+      alias Zongzi.Document.Key.Inner
 
       @impl true
       def from_score(_score_data, _type, _ctx), do: {:error, :not_implemented}

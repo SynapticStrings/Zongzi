@@ -19,7 +19,7 @@ defmodule Zongzi.Document.Track do
         }
   defstruct [:id, :type, :space, spans: %{}, elements: %{}]
 
-  @spec new(any(), any()) :: {:error, term()} | {:ok, Zongzi.Document.Track.t()}
+  @spec new(id, any()) :: {:error, term()} | {:ok, Zongzi.Document.Track.t()} when id: binary()
   def new(_id, type) when type not in @allow_track_type, do: {:error, {:invalid_track_type, type}}
   def new(id, _type) when not is_binary(id), do: {:error, {:invalid_track_id, id}}
   def new(id, type), do: {:ok, %__MODULE__{id: id, type: type, space: Tamale.Space.new!()}}
@@ -62,7 +62,7 @@ defmodule Zongzi.Document.Track do
     with :ok <- validate_span(span),
          :ok <- validate_insert(track.type, element, span, track.spans),
          {:ok, space} <-
-           Tamale.Space.apply_batch(track.space, [%Tamale.Op.Insert{id: id, after_id: after_id}]) do
+           Tamale.Space.apply_op(track.space, %Tamale.Op.Insert{id: id, after_id: after_id}) do
       {:ok,
        %{
          track
@@ -73,21 +73,6 @@ defmodule Zongzi.Document.Track do
     end
   end
 
-  # def insert_many(%__MODULE__{} = track, elemnents_with_id, after_id) do
-  #   with :ok <- Enum.filter(elemnents_with_id, fn {_id, _ele, span} -> res = validate_span(span); match?({:error, _}, res) end),
-  #        :ok <- validate_insert(track.type, element, span, track.spans),
-  #        {:ok, space} <-
-  #          Tamale.Space.apply_batch(track.space, [%Tamale.Op.Insert{id: id, after_id: after_id}]) do
-  #     {:ok,
-  #      %{
-  #        track
-  #        | space: space,
-  #          spans: Map.put(track.spans, id, span),
-  #          elements: Map.put(track.elements, id, element)
-  #      }}
-  #   end
-  # end
-
   defp validate_insert(:vocal, _element, span, spans) do
     case Enum.find(spans, fn {_id, other} -> overlap?(span, other) end) do
       nil -> :ok
@@ -97,14 +82,21 @@ defmodule Zongzi.Document.Track do
 
   defp validate_insert(:audio, _element, _span, _spans), do: :ok
 
-  # def delete(%__MODULE__{} = track, id) do
-  #   Tamale.Space.apply_batch()
-  # end
-
-  # def validate_delete
+  def delete(%__MODULE__{space: space} = track, id) do
+    with {:ok, space} <- Tamale.Space.apply_op(space, %Tamale.Op.Delete{id: id}) do
+      {:ok,
+       %{
+         track
+         | space: space,
+           spans: Map.delete(track.spans, id),
+           elements: Map.delete(track.elements, id)
+       }}
+    end
+  end
 
   # ---- 检查 ----
 
+  @spec validate_span(t) :: {:error, reason :: term()} | :ok when t: span()
   def validate_span({start, stop})
       when is_integer(start) and is_integer(stop) and start >= 0 and start < stop,
       do: :ok
