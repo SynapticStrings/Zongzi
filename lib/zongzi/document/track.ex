@@ -54,15 +54,33 @@ defmodule Zongzi.Document.Track do
   #   end
   # end
 
-  # def insert(track, element, span, after_id)
-  def insert(%__MODULE__{type: _track_type} = track, _element, span, _after_id) do
-    with :ok <- validate_span(span) do
-      # ...
-      {:ok, track}
+  # -- 插入 --
+
+  @spec insert(t(), Tamale.id(), element(), span(), Tamale.id() | :head) ::
+          {:ok, t()} | {:error, term()}
+  def insert(%__MODULE__{} = track, id, element, span, after_id) do
+    with :ok <- validate_span(span),
+         :ok <- validate_insert(track.type, element, span, track.spans),
+         {:ok, space} <-
+           Tamale.Space.apply_batch(track.space, [%Tamale.Op.Insert{id: id, after_id: after_id}]) do
+      {:ok,
+       %{
+         track
+         | space: space,
+           spans: Map.put(track.spans, id, span),
+           elements: Map.put(track.elements, id, element)
+       }}
     end
   end
 
-  # def validate_insert
+  defp validate_insert(:vocal, _element, span, spans) do
+    case Enum.find(spans, fn {_id, other} -> overlap?(span, other) end) do
+      nil -> :ok
+      {collided_id, _} -> {:error, {:vocal_overlap_rejected, span, collided_id}}
+    end
+  end
+
+  defp validate_insert(:audio, _element, _span, _spans), do: :ok
 
   # def delete(%__MODULE__{} = track, id) do
   #   Tamale.Space.apply_batch()
@@ -72,14 +90,15 @@ defmodule Zongzi.Document.Track do
 
   # ---- 检查 ----
 
-  defp validate_span({start, stop})
-       when is_integer(start) and is_integer(stop) and start >= 0 and start < stop,
-       do: :ok
+  def validate_span({start, stop})
+      when is_integer(start) and is_integer(stop) and start >= 0 and start < stop,
+      do: :ok
 
-  defp validate_span(bad), do: {:error, {:invalid_span, bad}}
+  def validate_span(bad), do: {:error, {:invalid_span, bad}}
 
   # ---- Helpers ----
   # -- 通用 --
 
-  # -- Vocal 轨道独有的 --
+  # -- Vocal 轨道独有的（主要是重叠相关的） --
+  defp overlap?({s1, e1}, {s2, e2}), do: s1 < e2 and s2 < e1
 end
