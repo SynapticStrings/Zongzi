@@ -60,8 +60,7 @@ defmodule Zongzi.Timeline.TempoMap do
       duration = Tempo.duration_sec(segment, tpqn)
       next_sec = if duration == :infinity, do: current_sec, else: current_sec + duration
 
-      {:ok,
-       %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, segment: segment},
+      {:ok, %{start_pos: start_tick, end_pos: end_tick, start_sec: current_sec, segment: segment},
        next_sec}
     end
   end

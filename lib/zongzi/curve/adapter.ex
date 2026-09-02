@@ -41,7 +41,7 @@ defmodule Zongzi.Curve.Adapter do
   @doc "Samples the curve at the given tick sequence and returns a `float-32-native` binary. `tick_seq` may be a list or `Range`."
   @callback rasterize(
               container :: struct(),
-              tick_seq :: Enumerable.t(Zongzi.Score.Tick.numeric_tick())
+              tick_seq :: Enumerable.t(Zongzi.Timeline.Tick.numeric_tick())
             ) ::
               binary()
   # Replaceable with a NIF later.
