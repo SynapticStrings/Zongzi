@@ -73,6 +73,21 @@ defmodule Zongzi.Document.Track do
     end
   end
 
+  # def insert_many(%__MODULE__{} = track, elemnents_with_id, after_id) do
+  #   with :ok <- Enum.filter(elemnents_with_id, fn {_id, _ele, span} -> res = validate_span(span); match?({:error, _}, res) end),
+  #        :ok <- validate_insert(track.type, element, span, track.spans),
+  #        {:ok, space} <-
+  #          Tamale.Space.apply_batch(track.space, [%Tamale.Op.Insert{id: id, after_id: after_id}]) do
+  #     {:ok,
+  #      %{
+  #        track
+  #        | space: space,
+  #          spans: Map.put(track.spans, id, span),
+  #          elements: Map.put(track.elements, id, element)
+  #      }}
+  #   end
+  # end
+
   defp validate_insert(:vocal, _element, span, spans) do
     case Enum.find(spans, fn {_id, other} -> overlap?(span, other) end) do
       nil -> :ok
