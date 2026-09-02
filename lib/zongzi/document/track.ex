@@ -1,6 +1,8 @@
 defmodule Zongzi.Document.Track do
   @moduledoc """
-  ...
+  轨道实体。
+
+  包括轨道本体以及操作手势的 Tamale 操作处理。
   """
 
   @type track_type :: :audio | :vocal
@@ -27,10 +29,10 @@ defmodule Zongzi.Document.Track do
   # ---- 查询操作 ----
 
   @spec span_of(t(), Tamale.id()) :: {:error, reason :: term()} | {:ok, span()}
-  def span_of(%__MODULE__{spans: spans}, element_id) do
-    case Map.fetch(spans, element_id) do
-      {:ok, element} -> {:ok, element}
-      :error -> {:error, {:element_not_found, element_id}}
+  def span_of(%__MODULE__{spans: spans}, span_id) do
+    case Map.fetch(spans, span_id) do
+      {:ok, span} -> {:ok, span}
+      :error -> {:error, {:span_not_found, span_id}}
     end
   end
 
@@ -96,7 +98,7 @@ defmodule Zongzi.Document.Track do
 
   # ---- 检查 ----
 
-  @spec validate_span(t) :: {:error, reason :: term()} | :ok when t: span()
+  @spec validate_span(any()) :: :ok | {:error, term()}
   def validate_span({start, stop})
       when is_integer(start) and is_integer(stop) and start >= 0 and start < stop,
       do: :ok
